@@ -122,16 +122,18 @@ The coding agent uses provider function calling. Some Llama 3 serving configurat
 
 ## Deployment
 
-### Railway
+### Render + Neon (Railway-free deployment)
 
-1. Create a Railway project from this repository.
-2. Add a PostgreSQL service to the project.
-3. Add the HAX.ai app service using the repository Dockerfile.
-4. Set `DATABASE_URL` to the PostgreSQL service's connection URL and set `JWT_SECRET` to a unique random value of at least 32 characters.
-5. Set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` to an endpoint that serves the exact Llama 3 70B Instruct model. Add optional provider variables only for capabilities you enable.
-6. Deploy the app service and open its HTTPS domain. The API health check is `/api/health`.
+1. Create a Neon PostgreSQL project and copy its pooled connection string.
+2. Import this branch into a new GitHub repository or connect the repository to Render.
+3. In Render, create a Blueprint using `render.yaml`.
+4. Set `DATABASE_URL` to the Neon connection string, `ADMIN_EMAILS` to your owner email, and configure `LLM_BASE_URL` and `LLM_API_KEY` for the selected Llama 3 model provider.
+5. Render generates `JWT_SECRET` automatically from the Blueprint.
+6. Deploy and verify `/api/health`; it must report `modelConfigured: true`.
+7. Register an account in the Android app using the email in `ADMIN_EMAILS`, then open `/admin` and log in with that account.
+8. Run **Build HAX.ai Android APK** manually and enter the deployed HTTPS server URL in `server_url`. The resulting APK is compiled with that address; no server URL field is shown in the app.
 
-A persistent volume mounted at `WORKSPACE_DIR` is recommended if you want coding-agent workspace files to survive container replacement. Never put credentials in the workspace or Git repository.
+The default Blueprint uses Render Free for testing. Free services sleep after 15 minutes without traffic and can take about a minute to wake. The workspace is ephemeral, so coding-agent files are temporary. For production, use an always-on paid service and persistent/object storage. Neon Free storage/compute quotas and scale-to-zero behavior also apply. Never put credentials in the Git repository.
 
 ### Other hosts
 
