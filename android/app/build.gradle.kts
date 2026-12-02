@@ -6,13 +6,17 @@ plugins {
 android {
     namespace = "ai.hax.app"
     compileSdk = 35
+    val haxServerUrl = providers.gradleProperty("HAX_SERVER_URL")
+        .orElse(providers.environmentVariable("HAX_SERVER_URL"))
+        .orElse("https://YOUR-HAX-SERVER.example")
+        .get()
     defaultConfig {
         applicationId = "ai.hax.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://YOUR-HAX-SERVER.example\"")
+        buildConfigField("String", "DEFAULT_SERVER_URL", "\"${haxServerUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
