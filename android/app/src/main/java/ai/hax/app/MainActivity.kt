@@ -765,6 +765,7 @@ private fun queryDisplayName(context: Context, uri: Uri): String {
 private fun guessMime(name: String): String = when (name.substringAfterLast('.', "").lowercase(Locale.ROOT)) {
     "pdf" -> "application/pdf"
     "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
     "doc" -> "application/msword"
     "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     "xls" -> "application/vnd.ms-excel"
