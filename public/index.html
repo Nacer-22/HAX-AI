@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08090d">
+  <meta name="description" content="HAX.ai — your AI workspace powered by Meta Llama 3">
+  <title>HAX.ai — AI Workspace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><span>H</span><i></i></div>
+        <div><strong>HAX<span>.ai</span></strong><small>INTELLIGENCE WORKSPACE</small></div>
+        <button class="icon-btn sidebar-close" id="sidebarClose" aria-label="Close menu">×</button>
+      </div>
+
+      <button class="new-chat" id="newChat"><span>＋</span> محادثة جديدة</button>
+
+      <div class="nav-caption">WORKSPACE</div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="chat"><span class="nav-icon">◈</span><span>المحادثة</span><kbd>⌘ 1</kbd></button>
+        <button class="nav-item" data-view="files"><span class="nav-icon">▤</span><span>الملفات</span></button>
+        <button class="nav-item" data-view="studio"><span class="nav-icon">✧</span><span>استوديو الوسائط</span></button>
+        <button class="nav-item" data-view="agent"><span class="nav-icon">⌘</span><span>وكيل البرمجة</span></button>
+      </nav>
+
+      <div class="nav-caption recent-caption">RECENT</div>
+      <div class="recent-list" id="recentList"><div class="recent-empty">ستظهر محادثاتك هنا</div></div>
+
+      <div class="sidebar-bottom">
+        <div class="profile">
+          <div class="profile-avatar">HX</div>
+          <div class="profile-copy"><strong>HAX workspace</strong><small>Private session</small></div>
+          <button class="icon-btn" id="settingsButton" title="Settings">⚙</button>
+        </div>
+        <div class="sidebar-foot"><span class="status-dot"></span> SECURE WORKSPACE <span class="version">v1.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left">
+          <button class="icon-btn menu-button" id="menuButton" aria-label="Open menu">☰</button>
+          <div class="breadcrumb">Workspace <span>/</span> <strong id="viewName">المحادثة</strong></div>
+        </div>
+        <div class="top-right">
+          <div class="model-chip"><span class="pulse-dot"></span><span id="modelLabel">LLAMA 3 · 70B</span></div>
+          <button class="top-settings" id="topSettings">إعدادات <span>⚙</span></button>
+        </div>
+      </header>
+
+      <section class="chat-layout" id="chatView">
+        <div class="chat-scroll" id="chatScroll">
+          <div class="welcome" id="welcome">
+            <div class="welcome-orb"><div class="orb-core">H</div><span class="orb-ring ring-a"></span><span class="orb-ring ring-b"></span><span class="orb-ring ring-c"></span></div>
+            <div class="eyebrow"><span></span> YOUR INTELLIGENCE, EXPANDED</div>
+            <h1>مرحباً بك في <em>HAX.ai</em></h1>
+            <p class="welcome-copy">مساحة واحدة للتفكير، الإبداع، البحث، وتحويل الأفكار إلى مشاريع حقيقية.</p>
+            <div class="capability-grid">
+              <button class="suggestion" data-prompt="اشرح لي كيف يمكنني الاستفادة من قدراتك خطوة بخطوة."><span class="suggestion-icon purple">✧</span><span><b>اكتشف قدراتك</b><small>تعرف على ما يمكن لـ HAX.ai إنجازه</small></span><i>↗</i></button>
+              <button class="suggestion" data-prompt="ساعدني في بناء مشروع برمجي من الصفر، وضع خطة واضحة."><span class="suggestion-icon red">⌘</span><span><b>ابنِ مشروعاً</b><small>خطط واطلب المساعدة في البرمجة</small></span><i>↗</i></button>
+              <button class="suggestion" data-prompt="حلل هذا الموضوع بعمق، واذكر المصادر والافتراضات."><span class="suggestion-icon blue">⌕</span><span><b>ابحث بعمق</b><small>حلل المعلومات ونظم النتائج</small></span><i>↗</i></button>
+              <button class="suggestion" data-prompt="أنشئ لي خطة تعلم عملية ومخصصة لمهارة جديدة."><span class="suggestion-icon gold">◷</span><span><b>تعلم بذكاء</b><small>خطط تعلم عملية ومنظمة</small></span><i>↗</i></button>
+            </div>
+          </div>
+          <div class="messages" id="messages" aria-live="polite"></div>
+          <div class="typing-row hidden" id="typing"><span></span><span></span><span></span><small>HAX يفكر...</small></div>
+        </div>
+
+        <div class="composer-wrap">
+          <div class="attachment-preview hidden" id="attachmentPreview"></div>
+          <div class="composer">
+            <textarea id="messageInput" rows="1" placeholder="اكتب رسالتك إلى HAX.ai..." aria-label="Message"></textarea>
+            <div class="composer-bottom">
+              <div class="composer-tools">
+                <button class="tool-button" id="attachButton" title="إرفاق ملف"><span>＋</span> إرفاق</button>
+                <button class="tool-button" id="searchToggle" title="البحث على الويب"><span>⌕</span> بحث ويب</button>
+                <button class="tool-button" id="agentToggle" title="تشغيل أدوات الوكيل"><span>⌘</span> Agent</button>
+                <button class="tool-icon" id="voiceButton" title="إملاء صوتي">♩</button>
+              </div>
+              <div class="send-area"><span class="composer-hint">Enter للإرسال · Shift+Enter لسطر جديد</span><button class="send-button" id="sendButton" aria-label="Send message">↑</button></div>
+            </div>
+          </div>
+          <div class="disclaimer">قد يخطئ الذكاء الاصطناعي. تحقق من المعلومات المهمة قبل الاعتماد عليها.</div>
+        </div>
+      </section>
+
+      <section class="workspace-view hidden" id="filesView">
+        <div class="view-heading"><div class="eyebrow"><span></span> KNOWLEDGE INPUT</div><h2>مركز الملفات</h2><p>ارفع مستنداتك لاستخراج النص وتحليله داخل المحادثة.</p></div>
+        <div class="dropzone" id="dropzone"><div class="drop-icon">⇧</div><h3>اسحب ملفاتك إلى هنا</h3><p>PDF · DOCX · XLSX · CSV · TXT · JSON</p><button class="primary-button" id="filesUploadButton">اختيار ملف</button><small>الحد الأقصى يعتمد على إعداد الخادم.</small></div>
+        <div class="file-result hidden" id="fileResult"></div>
+      </section>
+
+      <section class="workspace-view hidden" id="studioView">
+        <div class="view-heading"><div class="eyebrow"><span></span> CREATIVE STUDIO</div><h2>استوديو الوسائط</h2><p>حلل الصور والفيديو، وحوّل النص إلى صورة أو صوت عند إعداد مزود الخدمة.</p></div>
+        <div class="studio-grid">
+          <div class="studio-card"><div class="studio-symbol violet">▧</div><h3>فهم الصور</h3><p>حلل صورة واسأل عنها باستخدام نموذج رؤية منفصل.</p><button class="secondary-button" data-pick="image">اختيار صورة</button></div>
+          <div class="studio-card"><div class="studio-symbol cyan">▶</div><h3>تحليل الفيديو</h3><p>استخراج إطارات زمنية وتحليلها. لا يشمل الصوت تلقائياً.</p><button class="secondary-button" data-pick="video">اختيار فيديو</button></div>
+          <div class="studio-card"><div class="studio-symbol amber">✧</div><h3>توليد الصور</h3><p>أنشئ صورة من وصف نصي عبر مزود صور مستقل.</p><button class="secondary-button" id="generateImageButton">إنشاء صورة</button></div>
+          <div class="studio-card"><div class="studio-symbol pink">♫</div><h3>الصوت والكلام</h3><p>تفريغ تسجيل صوتي إلى نص أو استخدام الإملاء الصوتي.</p><button class="secondary-button" data-pick="audio">رفع تسجيل</button></div>
+        </div>
+        <div class="studio-output hidden" id="studioOutput"></div>
+      </section>
+
+      <section class="workspace-view hidden" id="agentView">
+        <div class="view-heading"><div class="eyebrow"><span></span> CONTROLLED CODING AGENT</div><h2>وكيل البرمجة</h2><p>مساعد برمجي يمكنه البحث والحساب وقراءة وكتابة الملفات داخل مجلد عمل معزول.</p></div>
+        <div class="agent-notice"><span>ⓘ</span><div><b>نطاق آمن ومحدود</b><p>أدوات الملفات محصورة في WORKSPACE_DIR ولا تشغّل أوامر نظام اعتباطية. فعّل هذا الوضع فقط على خادم موثوق ومحمِي برمز وصول.</p></div></div>
+        <div class="agent-prompt-card"><h3>ما الذي تريد بناءه؟</h3><p>اكتب طلبك في المحادثة ثم فعّل زر Agent ليستخدم الأدوات المتاحة عند دعم مزود النموذج لها.</p><button class="primary-button" id="agentStart">ابدأ في المحادثة ↗</button></div>
+      </section>
+    </main>
+
+    <aside class="inspector" id="inspector">
+      <div class="inspector-head"><div><span class="eyebrow">SYSTEM STATUS</span><h3>حالة النظام</h3></div><button class="icon-btn" id="refreshStatus" title="تحديث">↻</button></div>
+      <div class="system-card"><div class="system-card-top"><span>CORE MODEL</span><span class="status-pill" id="coreStatus">CHECKING</span></div><strong id="systemModel">Llama 3 70B</strong><small>Instruction-tuned · Text model</small><div class="system-bar"><span></span></div></div>
+      <div class="inspector-section"><div class="section-title">CAPABILITIES</div>
+        <div class="capability-row"><span class="cap-icon">◈</span><span>المحادثة</span><i class="enabled" id="capChat">●</i></div>
+        <div class="capability-row"><span class="cap-icon">⌕</span><span>البحث على الويب</span><i id="capSearch">○</i></div>
+        <div class="capability-row"><span class="cap-icon">▧</span><span>فهم الصور</span><i id="capVision">○</i></div>
+        <div class="capability-row"><span class="cap-icon">♫</span><span>الصوت والصور</span><i id="capMedia">○</i></div>
+        <div class="capability-row"><span class="cap-icon">⌘</span><span>أدوات البرمجة</span><i class="enabled">●</i></div>
+      </div>
+      <div class="inspector-tip"><span>✦</span><div><b>نصيحة</b><p>يمكنك إرفاق مستند واستخدام محتواه في سؤالك التالي.</p></div></div>
+      <div class="inspector-footer">HAX.AI <span>BUILT FOR IDEAS</span></div>
+    </aside>
+  </div>
+
+  <input type="file" id="fileInput" hidden>
+  <input type="file" id="imageInput" accept="image/*" hidden>
+  <input type="file" id="videoInput" accept="video/*" hidden>
+  <input type="file" id="audioInput" accept="audio/*" hidden>
+
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal">
+      <div class="modal-head"><div><span class="eyebrow">PREFERENCES</span><h2 id="settingsTitle">إعدادات HAX.ai</h2></div><button class="icon-btn" id="closeSettings">×</button></div>
+      <label for="accessToken">رمز الوصول (Access token)</label>
+      <input type="password" id="accessToken" placeholder="ضع رمز الخادم هنا">
+      <p class="field-note">يُحفظ الرمز في جلسة هذا المتصفح فقط. لا تضع مفتاح مزود LLM هنا؛ مفاتيح المزود تبقى في متغيرات بيئة الخادم.</p>
+      <div class="modal-actions"><button class="secondary-button" id="cancelSettings">إلغاء</button><button class="primary-button" id="saveSettings">حفظ الإعدادات</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="promptModal" role="dialog" aria-modal="true" aria-labelledby="promptTitle">
+    <div class="modal">
+      <div class="modal-head"><div><span class="eyebrow">IMAGE GENERATION</span><h2 id="promptTitle">إنشاء صورة</h2></div><button class="icon-btn" id="closePrompt">×</button></div>
+      <label for="imagePrompt">صف الصورة المطلوبة</label>
+      <textarea id="imagePrompt" rows="4" placeholder="مثلاً: مدينة مستقبلية ليلاً بإضاءة سينمائية..."></textarea>
+      <div class="modal-actions"><button class="secondary-button" id="cancelPrompt">إلغاء</button><button class="primary-button" id="submitImagePrompt">إنشاء</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

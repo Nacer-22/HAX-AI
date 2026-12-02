@@ -1,0 +1,26 @@
+{
+  "name": "hax-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HAX.ai — a modular AI workspace powered by Meta Llama 3 70B Instruct",
+  "type": "module",
+  "engines": { "node": ">=20.11.0" },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "check": "node --check server/index.js && node --check server/llm.js && node --check server/tools.js && node --check server/media.js && node --check server/files.js && node --check public/app.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "ffmpeg-static": "^5.2.0",
+    "helmet": "^8.0.0",
+    "mathjs": "^14.2.1",
+    "mammoth": "^1.9.0",
+    "multer": "^2.0.2",
+    "openai": "^4.86.1",
+    "pdf-parse": "^1.1.1",
+    "xlsx": "^0.18.5"
+  }
+}

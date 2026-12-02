@@ -1,7 +1,130 @@
 # HAX.ai
 
-HAX.ai is an independent AI workspace built around Meta Llama 3 70B Instruct, with a secure API backend and optional tools for files, web search, images, audio, video, and coding workflows.
+**HAX.ai** is an independent AI workspace built around **Meta Llama 3 70B Instruct**. It is written as a modular web application: the language model handles text; optional specialist services add vision, transcription, speech, image generation, and web search.
 
-The model endpoint and optional media providers are configured with environment variables. No API secrets belong in source control.
+> This repository does not contain model weights or API credentials. A 70B model needs substantial GPU infrastructure or a paid hosted inference endpoint.
 
-See the full setup guide below as the project files are added.
+## What is included
+
+- Responsive Arabic/English-ready chat interface with streamed responses and local conversation history.
+- OpenAI-compatible LLM gateway. The exact model default is `meta-llama/Meta-Llama-3-70B-Instruct`.
+- Document extraction for PDF, DOCX, XLSX, XLS, CSV, TXT, MD, JSON, HTML, XML and LOG.
+- Optional image understanding via a separately configured vision model.
+- Optional video frame sampling with FFmpeg (up to 12 frames, one every 8 seconds).
+- Optional audio transcription, text-to-speech and image generation through a media provider.
+- Optional web search through Tavily.
+- A constrained coding agent with calculator, web search and file tools confined to `WORKSPACE_DIR`.
+- API access-token protection, request limits, upload limits, security headers, and Docker support.
+
+## Important model facts
+
+This project is configured for **the original Llama 3 70B Instruct**, not Llama 3.1, 3.2 or 3.3.
+
+The original Llama 3 70B Instruct is a text-only model with an 8K context window. It does not natively understand images, audio or video. The media features in HAX.ai use separate providers and will remain disabled until those providers are configured.
+
+The original model is now an older deployment target. Amazon Bedrock lists Llama 3 70B Instruct as **Legacy** with a scheduled end-of-life date of **30 March 2027**; new customers may not be able to start using a legacy model, and availability differs by provider and region. Check your provider's model lifecycle before paying for an endpoint. A dedicated Hugging Face Inference Endpoint is one currently listed deployment path, but its displayed example hardware pricing is about **US$10/hour** and can change. That cost is not included in this repository.
+
+Useful references:
+- Meta model page: https://huggingface.co/meta-llama/Meta-Llama-3-70B-Instruct
+- Meta Llama model overview: https://dev.meta.ai/llama/models/llama-3
+- Amazon Bedrock model lifecycle: https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html
+- Hugging Face endpoint deployment: https://endpoints.huggingface.co/new/meta-llama/Meta-Llama-3-70B-Instruct
+
+## Requirements
+
+- Node.js 20.11 or newer.
+- An OpenAI-compatible inference endpoint running the exact Llama 3 70B Instruct checkpoint.
+- A provider API key for that endpoint.
+- Optional provider keys for the additional features listed below.
+
+## Run locally
+
+1. Clone this repository.
+2. Install dependencies:
+
+   `npm install`
+
+3. Copy `.env.example` to `.env`.
+4. Set the core values:
+
+   `LLM_BASE_URL` — the endpoint URL ending in `/v1`  
+   `LLM_API_KEY` — the endpoint's secret key  
+   `LLM_MODEL` — the exact model ID served by your endpoint
+
+   Example model ID: `meta-llama/Meta-Llama-3-70B-Instruct`.
+
+5. Set a strong random `APP_ACCESS_TOKEN` before exposing the app on the internet.
+6. Start HAX.ai:
+
+   `npm start`
+
+7. Open `http://localhost:3000`.
+
+For development with automatic restart, use `npm run dev`.
+
+## Configure a model endpoint
+
+HAX.ai uses the OpenAI Chat Completions format, so it can connect to a compatible hosted or self-hosted inference server.
+
+For Hugging Face Inference Endpoints, deploy the gated Meta model using a compatible serving container (for example, a vLLM setup exposing the OpenAI-compatible API). Set the endpoint's URL and token in `LLM_BASE_URL` and `LLM_API_KEY`. The final `LLM_MODEL` value must match the model name reported by that endpoint; verify it from the provider's models endpoint or deployment instructions.
+
+A local or private NVIDIA NIM/vLLM deployment can also be used when it serves the model and exposes the compatible API. The exact original Llama 3 NIM artifact may have its own support lifecycle; verify that before deploying it.
+
+**There is no bundled free unlimited Llama 3 70B endpoint.** The 70B weights are not run by the small Node server in this repository.
+
+## Optional services
+
+Set only the variables for capabilities you intend to enable.
+
+| Capability | Required environment |
+|---|---|
+| Web search | `TAVILY_API_KEY` |
+| Image understanding | `VISION_BASE_URL`, `VISION_API_KEY`, `VISION_MODEL` |
+| Audio transcription | `MEDIA_API_KEY`, optionally `MEDIA_BASE_URL`, `TRANSCRIPTION_MODEL` |
+| Text-to-speech | `MEDIA_API_KEY`, optionally `TTS_MODEL` |
+| Image generation | `MEDIA_API_KEY`, optionally `IMAGE_MODEL` |
+| Video analysis | Vision variables plus FFmpeg (included through `ffmpeg-static`) |
+
+The image model must accept image inputs in the OpenAI-compatible chat format. The media provider must support the audio and image endpoints used by the selected feature. A key for one provider does not automatically grant access to every feature.
+
+### Video limitations
+
+Video analysis extracts at most 12 still frames at roughly 8-second intervals, scales them down, and sends them to the configured vision model. It does **not** analyze every frame and does **not** transcribe the video's audio track. Use the audio upload/transcription feature separately for speech.
+
+### Coding agent limitations
+
+The coding agent uses provider function calling. Some Llama 3 serving configurations do not expose tool calls; in that case, standard chat continues to work and the agent endpoint reports that tools are unavailable. Workspace tools only read and write text files below `WORKSPACE_DIR`. The application intentionally does not expose arbitrary shell execution.
+
+## Deployment
+
+### Railway
+
+1. Create a Railway service from this GitHub repository.
+2. Choose the Dockerfile builder (the repository includes a Dockerfile).
+3. Add the environment variables from `.env.example` in Railway's Variables tab.
+4. At minimum, set `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, and a long random `APP_ACCESS_TOKEN`.
+5. Deploy and open the generated domain.
+
+Set a persistent volume mounted at the desired `WORKSPACE_DIR` if you want coding-agent files to survive container replacement. Do not put credentials in the workspace.
+
+### Other hosts
+
+Use Node 20.11+ and run `npm install` followed by `npm start`. Configure the platform to expose the port in `PORT`. In production, HAX.ai refuses to start without `APP_ACCESS_TOKEN`.
+
+## Security and privacy
+
+- Never commit `.env`, access tokens, model keys, or provider secrets.
+- Provider keys stay on the server and are never returned to browser JavaScript.
+- All `/api` routes except the health check require `APP_ACCESS_TOKEN` in production.
+- Use HTTPS and a long random access token on public deployments.
+- File uploads are size-limited and processed in memory; temporary video frames are deleted after analysis.
+- Chat history is stored in the visitor's browser local storage, not in a central database.
+- The coding workspace is intentionally constrained, but you should still deploy it only in an environment you control.
+
+## Health check
+
+`GET /api/health` returns whether the core model and optional services are configured. It never returns secret values.
+
+## License
+
+The HAX.ai application code is released under the MIT License. Meta Llama weights are **not** included and remain subject to Meta's Llama 3 Community License and acceptable-use terms.
