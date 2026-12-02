@@ -18,6 +18,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -346,13 +348,14 @@ private fun AuthScreen(onSuccess: (String, HaxUser) -> Unit) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     Column(
         Modifier.fillMaxSize().background(
             Brush.radialGradient(listOf(Color(0x553F0011), Color(0x220E0E16), HaxBg), radius = 980f)
-        ).padding(horizontal = 22.dp, vertical = 20.dp),
+        ).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(8.dp))
@@ -375,7 +378,19 @@ private fun AuthScreen(onSuccess: (String, HaxUser) -> Unit) {
                 Text(if (createAccount) "أنشئ حسابك لمزامنة محادثاتك وملفاتك." else "سجّل الدخول لمتابعة محادثاتك.", color = HaxMuted, fontSize = 13.sp)
                 if (createAccount) OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("الاسم") }, singleLine = true)
                 OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("البريد الإلكتروني") }, singleLine = true)
-                OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("كلمة المرور") },
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        TextButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Text(if (passwordVisible) "إخفاء" else "إظهار", color = HaxRed, fontSize = 10.sp)
+                        }
+                    },
+                    singleLine = true
+                )
                 if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 12.sp)
                 Button(
                     onClick = {
@@ -414,7 +429,7 @@ private fun AuthScreen(onSuccess: (String, HaxUser) -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(18.dp))
         Text("HAX.ai  •  Private AI workspace", color = Color(0xFF666B79), fontSize = 11.sp)
     }
 }
