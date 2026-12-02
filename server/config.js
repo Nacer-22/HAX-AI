@@ -18,7 +18,7 @@ export const config = {
   llmTemperature: numberFromEnv("LLM_TEMPERATURE", 0.65, 0, 2),
   tavilyApiKey: process.env.TAVILY_API_KEY || "",
   falApiKey: process.env.FAL_KEY || "",
-  videoModel: process.env.VIDEO_MODEL || "wan/v2.7/text-to-video",
+  videoModel: process.env.VIDEO_MODEL || "fal-ai/wan/v2.7/text-to-video",
   visionBaseUrl: process.env.VISION_BASE_URL || "",
   visionApiKey: process.env.VISION_API_KEY || "",
   visionModel: process.env.VISION_MODEL || "",
