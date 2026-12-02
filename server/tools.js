@@ -76,7 +76,6 @@ async function executeTool(name, args) {
   if (name === "search_web") return searchWeb(args.query);
   if (name === "workspace_list") {
     const target = safeWorkspacePath(args.directory || ".");
-    await mkdir(target, { recursive: true });
     const verified = await verifiedReadPath(args.directory || ".");
     const entries = await readdir(verified, { withFileTypes: true });
     return { directory: args.directory || ".", entries: entries.slice(0, 150).map((entry) => ({ name: entry.name, type: entry.isDirectory() ? "directory" : "file" })) };
