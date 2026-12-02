@@ -1,13 +1,13 @@
 # HAX.ai
 
-**HAX.ai** is an independent AI workspace built around **Meta Llama 3 70B Instruct**. It is written as a modular web application: the language model handles text; optional specialist services add vision, transcription, speech, image generation, and web search.
+**HAX.ai** is an independent AI workspace that can connect to an OpenAI-compatible hosted or self-hosted model endpoint. The deployed configuration can use Meta Llama 3.3 70B Instruct through OpenRouter. It is written as a modular web application: the language model handles text; optional specialist services add vision, transcription, speech, image generation, and web search.
 
 > This repository does not contain model weights or API credentials. A 70B model needs substantial GPU infrastructure or a paid hosted inference endpoint.
 
 ## What is included
 
 - Responsive Arabic/English-ready chat interface with streamed responses and local conversation history.
-- OpenAI-compatible LLM gateway. The exact model default is `meta-llama/Meta-Llama-3-70B-Instruct`.
+- OpenAI-compatible LLM gateway. The deployed OpenRouter example model is `meta-llama/llama-3.3-70b-instruct`; model IDs are provider-specific.
 - Document extraction for PDF, DOCX, XLSX, XLS, CSV, TXT, MD, JSON, HTML, XML and LOG.
 - Optional image understanding via a separately configured vision model.
 - Optional video frame sampling with FFmpeg (up to 12 frames, one every 8 seconds).
@@ -41,7 +41,7 @@ Useful references:
 
 The Android client includes sign-up and sign-in. To enable real accounts and cloud-saved conversations, provision a PostgreSQL database and set both `DATABASE_URL` and a random `JWT_SECRET` (at least 32 characters) on the server. The account service creates its tables at startup; the matching SQL is in `server/migrations/001_accounts.sql`. Passwords are stored as bcrypt hashes and API sessions are signed JWTs. Do not reuse the model provider key as an account token.
 
-The optional `APP_ACCESS_TOKEN` remains available for the existing web client and legacy single-access deployments. Android account sessions use their own JWT and do not need the legacy shared token.
+The optional `APP_ACCESS_TOKEN` remains available for the existing web client and legacy single-access deployments. For a public chat-only deployment, set `ALLOW_GUEST_CHAT=true`; this does not expose admin, file, search, or media APIs. Android account sessions use their own JWT and do not need the legacy shared token.
 
 The Android app has quick, balanced and extended response presets. These adjust answer length/temperature; they do not claim to switch Llama 3 into a separate hidden-reasoning model. The video studio can queue Wan 2.7 text-to-video jobs through fal when `FAL_KEY` is set. Generation is usage-billed by the provider; keep the key server-side and review provider pricing before enabling it.
 
@@ -143,7 +143,7 @@ Use Node 22+ and run `npm install` followed by `npm start`. Configure the platfo
 
 - Never commit `.env`, access tokens, model keys, or provider secrets.
 - Provider keys stay on the server and are never returned to browser JavaScript.
-- All `/api` routes except the health check require `APP_ACCESS_TOKEN` in production.
+- In production, private `/api` routes require an account JWT or `APP_ACCESS_TOKEN`. Optional `ALLOW_GUEST_CHAT=true` permits only anonymous chat requests, limited to 8 per minute per IP; admin, search, file, and media routes remain protected.
 - Use HTTPS and a long random access token on public deployments.
 - File uploads are size-limited and processed in memory; temporary video frames are deleted after analysis.
 - Chat history is stored in the visitor's browser local storage, not in a central database.
