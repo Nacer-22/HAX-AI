@@ -4,7 +4,7 @@
   "private": true,
   "description": "HAX.ai — a modular AI workspace powered by Meta Llama 3 70B Instruct",
   "type": "module",
-  "engines": { "node": ">=20.11.0" },
+  "engines": { "node": ">=22.0.0" },
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
