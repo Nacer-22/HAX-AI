@@ -70,6 +70,19 @@ The Android app has quick, balanced and extended response presets. These adjust 
 
 For development with automatic restart, use `npm run dev`.
 
+## Android app
+
+The native Android client is under `android/`. It includes account sign-up/sign-in, cloud conversation history, a chat screen, quick/balanced/extended response-length presets, document/media upload, web search, a coding-agent mode, image-generation UI, and account/server settings. Features that need optional services remain unavailable until their server providers are configured.
+
+To build a debug APK:
+1. Open the repository's **Actions** tab.
+2. Open **Build HAX.ai Android APK** and choose **Run workflow**, or push a change under `android/`.
+3. Wait for the workflow to finish successfully.
+4. Download the artifact named `HAX-ai-debug-apk`, extract it, and install `app-debug.apk` on Android.
+5. On the sign-in screen, enter your deployed HTTPS HAX.ai server address. Create an account once PostgreSQL and `JWT_SECRET` have been configured.
+
+The Android app does not contain the Llama provider key. It only receives a short-lived-to-medium-lived account JWT from the HAX server. A release APK should later be signed with a private Android signing key before public distribution.
+
 ## Configure a model endpoint
 
 HAX.ai uses the OpenAI Chat Completions format, so it can connect to a compatible hosted or self-hosted inference server.
@@ -107,13 +120,14 @@ The coding agent uses provider function calling. Some Llama 3 serving configurat
 
 ### Railway
 
-1. Create a Railway service from this GitHub repository.
-2. Choose the Dockerfile builder (the repository includes a Dockerfile).
-3. Add the environment variables from `.env.example` in Railway's Variables tab.
-4. At minimum, set `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, and a long random `APP_ACCESS_TOKEN`.
-5. Deploy and open the generated domain.
+1. Create a Railway project from this repository.
+2. Add a PostgreSQL service to the project.
+3. Add the HAX.ai app service using the repository Dockerfile.
+4. Set `DATABASE_URL` to the PostgreSQL service's connection URL and set `JWT_SECRET` to a unique random value of at least 32 characters.
+5. Set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` to an endpoint that serves the exact Llama 3 70B Instruct model. Add optional provider variables only for capabilities you enable.
+6. Deploy the app service and open its HTTPS domain. The API health check is `/api/health`.
 
-Set a persistent volume mounted at the desired `WORKSPACE_DIR` if you want coding-agent files to survive container replacement. Do not put credentials in the workspace.
+A persistent volume mounted at `WORKSPACE_DIR` is recommended if you want coding-agent workspace files to survive container replacement. Never put credentials in the workspace or Git repository.
 
 ### Other hosts
 
