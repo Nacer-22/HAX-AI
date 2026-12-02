@@ -399,6 +399,7 @@ async function diagnoseOllamaProvider() {
     const llamaModels = names.filter((name) => name.toLowerCase().includes("llama3")).slice(0, 12);
     console.log("HAX provider diagnostic: Ollama authentication succeeded; " + models.length + " cloud models listed; configured model available: " + configured + ".");
     if (!configured) console.log("HAX provider diagnostic: listed Llama 3 IDs: " + (llamaModels.join(", ") || "none listed") + ".");
+    console.log("HAX provider diagnostic: available cloud model IDs: " + names.join(", ") + ".");
   } catch (error) {
     console.log("HAX provider diagnostic: request failed (" + (error.name || "network error") + ").");
   }
