@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.UUID
@@ -98,6 +99,11 @@ private fun HaxApp(prefs: SharedPreferences, secureTokens: SecureTokenStore) {
     var generatedImageUrl by remember { mutableStateOf("") }
     var generatedImageData by remember { mutableStateOf("") }
     var imagePrompt by remember { mutableStateOf("") }
+    var videoPrompt by remember { mutableStateOf("") }
+    var videoDuration by remember { mutableStateOf(5) }
+    var videoBusy by remember { mutableStateOf(false) }
+    var videoStatusText by remember { mutableStateOf("") }
+    var generatedVideoUrl by remember { mutableStateOf("") }
     var bannerMessage by remember { mutableStateOf("") }
     var voiceResult by remember { mutableStateOf("") }
     var isBusy by remember { mutableStateOf(false) }
@@ -322,6 +328,47 @@ private fun HaxApp(prefs: SharedPreferences, secureTokens: SecureTokenStore) {
                             bannerMessage = if (generatedImageUrl.isNotBlank() || generatedImageData.isNotBlank()) "تم إنشاء الصورة." else "لم يرجع مزود الصور نتيجة."
                         } catch (e: Exception) { bannerMessage = e.message ?: "تعذر إنشاء الصورة." }
                         finally { generationBusy = false }
+                    }
+                },
+                videoPrompt = videoPrompt,
+                onVideoPrompt = { videoPrompt = it },
+                videoDuration = videoDuration,
+                onVideoDuration = { videoDuration = it },
+                videoBusy = videoBusy,
+                videoStatusText = videoStatusText,
+                videoUrl = generatedVideoUrl,
+                onGenerateVideo = {
+                    if (videoPrompt.isNotBlank() && !videoBusy) scope.launch {
+                        videoBusy = true
+                        generatedVideoUrl = ""
+                        videoStatusText = "جارٍ إرسال طلب الفيديو..."
+                        try {
+                            val job = withContext(Dispatchers.IO) { api.createVideoGeneration(videoPrompt, videoDuration, "16:9", "720p") }
+                            val requestId = job.optString("requestId")
+                            if (requestId.isBlank()) throw IllegalStateException("لم يرجع الخادم رقم مهمة الفيديو.")
+                            videoStatusText = "تم وضع الفيديو في قائمة الانتظار."
+                            var completed = false
+                            for (attempt in 0 until 120) {
+                                delay(5000L)
+                                val progress = withContext(Dispatchers.IO) { api.videoGenerationStatus(requestId) }
+                                when (progress.optString("status")) {
+                                    "COMPLETED" -> {
+                                        generatedVideoUrl = progress.optString("videoUrl")
+                                        if (generatedVideoUrl.isBlank()) throw IllegalStateException("اكتمل الطلب دون رابط للفيديو.")
+                                        videoStatusText = "اكتمل إنشاء الفيديو."
+                                        completed = true
+                                        break
+                                    }
+                                    "FAILED" -> throw IllegalStateException(progress.optString("error", "فشل إنشاء الفيديو."))
+                                    else -> videoStatusText = if (progress.optInt("queuePosition", -1) >= 0)
+                                        "الفيديو في الانتظار، ترتيبه " + progress.optInt("queuePosition") + "..."
+                                    else "جارٍ إنشاء الفيديو..."
+                                }
+                            }
+                            if (!completed) throw IllegalStateException("استغرق إنشاء الفيديو وقتاً أطول من المتوقع. تحقق من حالة المزود لاحقاً.")
+                        } catch (e: Exception) {
+                            videoStatusText = e.message ?: "تعذر إنشاء الفيديو."
+                        } finally { videoBusy = false }
                     }
                 },
                 onLogout = { signOut() }
