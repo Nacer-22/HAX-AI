@@ -378,6 +378,33 @@ app.use((error, _req, res, _next) => {
   res.status(safeStatus).json({ error: message || "Unexpected server error." });
 });
 
+async function diagnoseOllamaProvider() {
+  if (!config.llmApiKey || !config.llmBaseUrl) {
+    console.log("HAX provider diagnostic: credentials are not configured.");
+    return;
+  }
+  try {
+    const response = await fetch("https://ollama.com/api/tags", {
+      headers: { Authorization: "Bearer " + config.llmApiKey, Accept: "application/json" },
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) {
+      console.log("HAX provider diagnostic: Ollama rejected the credential or request (HTTP " + response.status + ").");
+      return;
+    }
+    const data = await response.json();
+    const models = Array.isArray(data.models) ? data.models : [];
+    const names = models.map((item) => String(item.name || item.model || ""));
+    const configured = names.some((name) => name.toLowerCase() === config.llmModel.toLowerCase());
+    const llamaModels = names.filter((name) => name.toLowerCase().includes("llama3")).slice(0, 12);
+    console.log("HAX provider diagnostic: Ollama authentication succeeded; " + models.length + " cloud models listed; configured model available: " + configured + ".");
+    if (!configured) console.log("HAX provider diagnostic: listed Llama 3 IDs: " + (llamaModels.join(", ") || "none listed") + ".");
+  } catch (error) {
+    console.log("HAX provider diagnostic: request failed (" + (error.name || "network error") + ").");
+  }
+}
+
 app.listen(config.port, "0.0.0.0", () => {
   console.log("HAX.ai listening on port " + config.port);
+  void diagnoseOllamaProvider();
 });
