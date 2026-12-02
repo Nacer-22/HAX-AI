@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'android/**'
+      - 'server/**'
+      - 'package.json'
       - '.github/workflows/android-debug.yml'
 jobs:
   build:
@@ -15,14 +17,21 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Install Android SDK packages
+        shell: bash
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          set -e
+          SDKMANAGER="$(command -v sdkmanager || find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "Android sdkmanager was not found."
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle -p android :app:assembleDebug
+      - name: Compile Android debug APK
+        run: gradle -p android :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: HAX-ai-debug-apk
