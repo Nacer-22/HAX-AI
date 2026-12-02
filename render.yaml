@@ -33,7 +33,7 @@ services:
       - key: FAL_KEY
         sync: false
       - key: VIDEO_MODEL
-        value: wan/v2.7/text-to-video
+        value: fal-ai/wan/v2.7/text-to-video
       - key: TAVILY_API_KEY
         sync: false
       - key: VISION_BASE_URL
