@@ -43,7 +43,7 @@ The Android client includes sign-up and sign-in. To enable real accounts and clo
 
 The optional `APP_ACCESS_TOKEN` remains available for the existing web client and legacy single-access deployments. Android account sessions use their own JWT and do not need the legacy shared token.
 
-The Android app has quick, balanced and extended response presets. These adjust answer length/temperature; they do not claim to switch Llama 3 into a separate hidden-reasoning model.
+The Android app has quick, balanced and extended response presets. These adjust answer length/temperature; they do not claim to switch Llama 3 into a separate hidden-reasoning model. The video studio can queue Wan 2.7 text-to-video jobs through fal when `FAL_KEY` is set. Generation is usage-billed by the provider; keep the key server-side and review provider pricing before enabling it.
 
 ## Run locally
 
