@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,6 +32,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -47,8 +51,8 @@ import java.util.Locale
 import java.util.UUID
 
 private val HaxBg = Color(0xFF08090D)
-private val HaxPanel = Color(0xFF151720)
-private val HaxPanel2 = Color(0xFF20232E)
+private val HaxPanel = Color(0xC51A1923)
+private val HaxPanel2 = Color(0xC91D1D29)
 private val HaxRed = Color(0xFFE50924)
 private val HaxMuted = Color(0xFF9BA0AE)
 private val HaxGreen = Color(0xFF41C98B)
@@ -71,12 +75,12 @@ private enum class HaxTab(val label: String) {
 private fun HaxApp(prefs: SharedPreferences) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var server by remember { mutableStateOf(prefs.getString("server", BuildConfig.DEFAULT_SERVER_URL) ?: BuildConfig.DEFAULT_SERVER_URL) }
+    val server = BuildConfig.DEFAULT_SERVER_URL
     var token by remember { mutableStateOf(prefs.getString("token", "") ?: "") }
     var user by remember { mutableStateOf<HaxUser?>(null) }
     var checkingSession by remember { mutableStateOf(token.isNotBlank()) }
     var sessionError by remember { mutableStateOf("") }
-    val api = remember(server, token) { HaxApi(server, token) }
+    val api = remember(token) { HaxApi(server, token) }
     val messages = remember { mutableStateListOf<HaxMessage>() }
     val conversations = remember { mutableStateListOf<HaxConversation>() }
     var activeId by remember { mutableStateOf(UUID.randomUUID().toString()) }
@@ -128,7 +132,7 @@ private fun HaxApp(prefs: SharedPreferences) {
         voiceResult = spoken.orEmpty()
     }
 
-    LaunchedEffect(token, server) {
+    LaunchedEffect(token) {
         if (token.isBlank()) {
             user = null
             checkingSession = false
@@ -249,8 +253,6 @@ private fun HaxApp(prefs: SharedPreferences) {
         when {
             checkingSession -> LoadingScreen()
             token.isBlank() -> AuthScreen(
-                server = server,
-                onServerChange = { server = it },
                 onSuccess = { newToken, newUser -> saveSession(newToken, newUser) }
             )
             user == null -> SessionProblem(sessionError, onRetry = {
@@ -263,8 +265,6 @@ private fun HaxApp(prefs: SharedPreferences) {
             }, onLogout = { signOut() })
             else -> MainShell(
                 user = user!!,
-                server = server,
-                onServerChange = { server = it; prefs.edit().putString("server", it).apply() },
                 messages = messages,
                 conversations = conversations,
                 activeTitle = activeTitle,
@@ -340,45 +340,64 @@ private fun LoadingScreen() {
 }
 
 @Composable
-private fun AuthScreen(server: String, onServerChange: (String) -> Unit, onSuccess: (String, HaxUser) -> Unit) {
+private fun AuthScreen(onSuccess: (String, HaxUser) -> Unit) {
     var createAccount by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    var showServer by remember { mutableStateOf(server.contains("YOUR-HAX-SERVER")) }
     val scope = rememberCoroutineScope()
     Column(
-        Modifier.fillMaxSize().background(HaxBg).padding(horizontal = 24.dp, vertical = 28.dp),
+        Modifier.fillMaxSize().background(
+            Brush.radialGradient(listOf(Color(0x553F0011), Color(0x220E0E16), HaxBg), radius = 980f)
+        ).padding(horizontal = 22.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(34.dp))
+        Spacer(Modifier.height(8.dp))
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(188.dp)) {
+            Box(Modifier.size(164.dp).background(Brush.radialGradient(listOf(Color(0x55FF1744), Color.Transparent)), CircleShape))
+            Image(painter = painterResource(R.drawable.hax_skull), contentDescription = "HAX crowned skull", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        }
         HaxLogo(large = true)
         Text("ذكاء اصطناعي بمساحتك الخاصة", color = HaxMuted, fontSize = 14.sp)
-        Spacer(Modifier.height(36.dp))
-        Surface(color = HaxPanel, shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(18.dp))
+        Surface(
+            color = Color(0xB51A1923),
+            shape = RoundedCornerShape(28.dp),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+            shadowElevation = 20.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (createAccount) "إنشاء حساب HAX" else "مرحباً بعودتك", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(if (createAccount) "أنشئ حسابك لمزامنة محادثاتك وملفاتك." else "سجّل الدخول لمتابعة محادثاتك.", color = HaxMuted, fontSize = 13.sp)
                 if (createAccount) OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("الاسم") }, singleLine = true)
                 OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("البريد الإلكتروني") }, singleLine = true)
                 OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
-                if (showServer) OutlinedTextField(server, onServerChange, Modifier.fillMaxWidth(), label = { Text("رابط خادم HAX.ai") }, singleLine = true)
-                TextButton(onClick = { showServer = !showServer }) { Text(if (showServer) "إخفاء إعداد الخادم" else "إعداد رابط الخادم") }
                 if (error.isNotBlank()) Text(error, color = Color(0xFFFF8585), fontSize = 12.sp)
                 Button(
                     onClick = {
-                        if (server.contains("YOUR-HAX-SERVER")) { error = "أدخل رابط خادم HAX.ai أولاً."; showServer = true; return@Button }
+                        if (BuildConfig.DEFAULT_SERVER_URL.contains("YOUR-HAX-SERVER")) {
+                            error = "خدمة HAX غير متاحة بعد. حاول مرة أخرى لاحقاً."
+                            return@Button
+                        }
                         busy = true; error = ""
                         scope.launch {
                             try {
                                 val result = withContext(Dispatchers.IO) {
-                                    val client = HaxApi(server, "")
+                                    val client = HaxApi(BuildConfig.DEFAULT_SERVER_URL, "")
                                     if (createAccount) client.register(name, email, password) else client.login(email, password)
                                 }
                                 onSuccess(result.first, result.second)
-                            } catch (e: Exception) { error = e.message ?: "تعذر الاتصال بالخادم." }
+                            } catch (e: Exception) {
+                                val detail = e.message.orEmpty()
+                                error = when {
+                                    detail.contains("Unable to resolve host", true) || detail.contains("Failed to connect", true) || detail.contains("timeout", true) ->
+                                        "تعذر الاتصال بخدمة HAX الآن. تحقق من اتصال الإنترنت وحاول مجدداً."
+                                    else -> detail.ifBlank { "تعذر إكمال العملية. حاول مرة أخرى." }
+                                }
+                            }
                             finally { busy = false }
                         }
                     },
@@ -401,7 +420,7 @@ private fun AuthScreen(server: String, onServerChange: (String) -> Unit, onSucce
 
 @Composable
 private fun MainShell(
-    user: HaxUser, server: String, onServerChange: (String) -> Unit,
+    user: HaxUser,
     messages: List<HaxMessage>, conversations: List<HaxConversation>, activeTitle: String,
     selectedTab: HaxTab, onTabChange: (HaxTab) -> Unit, onNewChat: () -> Unit,
     onOpenChat: (HaxConversation) -> Unit, onDeleteChat: (HaxConversation) -> Unit,
@@ -457,7 +476,7 @@ private fun MainShell(
                 HaxTab.HISTORY -> HistoryPage(conversations, onOpenChat, onDeleteChat, onNewChat)
                 HaxTab.FILES -> FilesPage(pendingFileName, uploading, onPickFile)
                 HaxTab.EXPLORE -> ExplorePage(imagePrompt, onImagePrompt, imageBusy, imageUrl, imageData, bannerMessage, onGenerateImage, onSearch = { onSearch(true); onTabChange(HaxTab.CHAT) }, onAgent = { onAgent(true); onTabChange(HaxTab.CHAT) })
-                HaxTab.PROFILE -> ProfilePage(user, server, onServerChange, responseMode, onResponseMode, onLogout)
+                HaxTab.PROFILE -> ProfilePage(user, responseMode, onResponseMode, onLogout)
             }
         }
     }
@@ -674,10 +693,9 @@ private fun FeatureCard(icon: androidx.compose.ui.graphics.vector.ImageVector, t
 
 @Composable
 private fun ProfilePage(
-    user: HaxUser, server: String, onServerChange: (String) -> Unit,
+    user: HaxUser,
     responseMode: String, onResponseMode: (String) -> Unit, onLogout: () -> Unit
 ) {
-    var editServer by remember(server) { mutableStateOf(server) }
     var modeMenu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         Surface(color = HaxPanel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
@@ -693,11 +711,10 @@ private fun ProfilePage(
         Text("إعدادات التطبيق", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 22.dp, bottom = 9.dp))
         Surface(color = HaxPanel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
-                Text("خادم HAX.ai", color = Color.White, fontWeight = FontWeight.Medium)
-                OutlinedTextField(editServer, { editServer = it }, Modifier.fillMaxWidth().padding(top = 7.dp), singleLine = true, label = { Text("رابط الخادم") })
-                Button(onClick = { onServerChange(editServer.trim()) }, modifier = Modifier.align(Alignment.End).padding(top = 7.dp)) { Text("حفظ الرابط") }
+                Text("وضع الإجابة", color = Color.White, fontWeight = FontWeight.Medium)
+                Text("اختر مقدار التفصيل الذي تفضّله في الردود.", color = HaxMuted, fontSize = 11.sp)
                 HorizontalDivider(color = Color(0xFF303340), modifier = Modifier.padding(vertical = 10.dp))
-                Text("طول الإجابة", color = Color.White, fontWeight = FontWeight.Medium)
+                Text("تفضيلات الذكاء الاصطناعي", color = Color.White, fontWeight = FontWeight.Medium)
                 Box {
                     TextButton(onClick = { modeMenu = true }) { Text(when (responseMode) { "quick" -> "سريع"; "extended" -> "تحليل موسّع"; else -> "متوازن" }, color = HaxRed) }
                     DropdownMenu(expanded = modeMenu, onDismissRequest = { modeMenu = false }) {
@@ -710,7 +727,7 @@ private fun ProfilePage(
         }
         Spacer(Modifier.height(18.dp))
         Text("حول HAX.ai", color = Color.White, fontWeight = FontWeight.Bold)
-        Text("تطبيق مساعد ذكي مستقل متصل بخادم خاص ونموذج Llama 3.", color = HaxMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+        Text("بيئة HAX الخاصة بك للمحادثة والملفات والبحث والعمل الإبداعي.", color = HaxMuted, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
         Spacer(Modifier.weight(1f))
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF7888))) {
             Icon(Icons.Filled.Logout, null); Spacer(Modifier.width(8.dp)); Text("تسجيل الخروج")
