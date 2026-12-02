@@ -11,6 +11,8 @@ export const config = {
   port: numberFromEnv("PORT", 3000, 1, 65535),
   nodeEnv: process.env.NODE_ENV || "development",
   appAccessToken: process.env.APP_ACCESS_TOKEN || "",
+  allowGuestChat: process.env.ALLOW_GUEST_CHAT === "true",
+  assistantPersona: String(process.env.HAX_PERSONA || "").trim(),
   llmBaseUrl: process.env.LLM_BASE_URL || "",
   llmApiKey: process.env.LLM_API_KEY || "",
   llmModel: process.env.LLM_MODEL || "meta-llama/Meta-Llama-3-70B-Instruct",
