@@ -756,6 +756,64 @@ private fun ExplorePage(
                 }
             }
         }
+        item {
+            Surface(
+                color = HaxPanel,
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, Color(0x66F10D32)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Movie, null, tint = HaxRed)
+                        Spacer(Modifier.width(9.dp))
+                        Text("إنشاء فيديو", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.weight(1f))
+                        Text("WAN 2.7", color = HaxRed, fontSize = 10.sp)
+                    }
+                    Text("حوّل وصفك إلى مقطع قصير مع اختيار المدة ونسبة العرض.", color = HaxMuted, fontSize = 11.sp)
+                    OutlinedTextField(
+                        value = videoPrompt,
+                        onValueChange = onVideoPrompt,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("صف المشهد والحركة والكاميرا...") },
+                        minLines = 3,
+                        maxLines = 5
+                    )
+                    Text("مدة المقطع", color = HaxMuted, fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(5, 10, 15).forEach { seconds ->
+                            FilterChip(
+                                selected = videoDuration == seconds,
+                                onClick = { onVideoDuration(seconds) },
+                                label = { Text("${seconds} ث") }
+                            )
+                        }
+                    }
+                    Button(
+                        onClick = onGenerateVideo,
+                        enabled = videoPrompt.isNotBlank() && !videoBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = HaxRed, contentColor = Color.White)
+                    ) {
+                        if (videoBusy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                        else {
+                            Icon(Icons.Filled.AutoAwesome, null)
+                            Spacer(Modifier.width(7.dp))
+                            Text("إنشاء الفيديو")
+                        }
+                    }
+                    if (videoStatusText.isNotBlank()) Text(videoStatusText, color = if (videoUrl.isNotBlank()) HaxGreen else HaxMuted, fontSize = 11.sp)
+                    if (videoUrl.isNotBlank()) {
+                        TextButton(onClick = { try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(videoUrl))) } catch (_: Exception) {} }) {
+                            Icon(Icons.Filled.PlayCircle, null, tint = HaxRed)
+                            Spacer(Modifier.width(6.dp))
+                            Text("مشاهدة الفيديو الناتج")
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
