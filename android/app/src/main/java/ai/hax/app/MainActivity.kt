@@ -419,7 +419,9 @@ private fun AuthScreen(onSuccess: (String, HaxUser) -> Unit) {
                     },
                     enabled = !busy && email.isNotBlank() && password.isNotBlank() && (!createAccount || name.isNotBlank()),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = HaxRed, contentColor = Color.White),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp)
                 ) {
                     if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                     else Text(if (createAccount) "إنشاء الحساب" else "تسجيل الدخول", fontSize = 15.sp)
@@ -591,6 +593,8 @@ private fun MessageBubble(message: HaxMessage, onCopy: () -> Unit) {
         Surface(
             color = if (isUser) Color(0xFF3B1521) else HaxPanel,
             shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, if (isUser) Color(0x66FF4968) else Color.White.copy(alpha = 0.10f)),
+            shadowElevation = 7.dp,
             modifier = Modifier.fillMaxWidth(if (isUser) 0.88f else 0.96f)
         ) {
             Column(Modifier.padding(13.dp)) {
