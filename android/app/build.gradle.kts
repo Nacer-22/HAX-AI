@@ -14,6 +14,11 @@ android {
         versionName = "0.1.0"
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"https://YOUR-HAX-SERVER.example\"")
     }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
 }
 dependencies {
