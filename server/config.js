@@ -14,7 +14,7 @@ export const config = {
   llmBaseUrl: process.env.LLM_BASE_URL || "",
   llmApiKey: process.env.LLM_API_KEY || "",
   llmModel: process.env.LLM_MODEL || "meta-llama/Meta-Llama-3-70B-Instruct",
-  llmMaxTokens: numberFromEnv("LLM_MAX_TOKENS", 4096, 64, 8192),
+  llmMaxTokens: numberFromEnv("LLM_MAX_TOKENS", 1536, 64, 4096),
   llmTemperature: numberFromEnv("LLM_TEMPERATURE", 0.65, 0, 2),
   tavilyApiKey: process.env.TAVILY_API_KEY || "",
   visionBaseUrl: process.env.VISION_BASE_URL || "",
