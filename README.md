@@ -37,6 +37,14 @@ Useful references:
 - A provider API key for that endpoint.
 - Optional provider keys for the additional features listed below.
 
+## Accounts and synchronized history
+
+The Android client includes sign-up and sign-in. To enable real accounts and cloud-saved conversations, provision a PostgreSQL database and set both `DATABASE_URL` and a random `JWT_SECRET` (at least 32 characters) on the server. The account service creates its tables at startup; the matching SQL is in `server/migrations/001_accounts.sql`. Passwords are stored as bcrypt hashes and API sessions are signed JWTs. Do not reuse the model provider key as an account token.
+
+The optional `APP_ACCESS_TOKEN` remains available for the existing web client and legacy single-access deployments. Android account sessions use their own JWT and do not need the legacy shared token.
+
+The Android app has quick, balanced and extended response presets. These adjust answer length/temperature; they do not claim to switch Llama 3 into a separate hidden-reasoning model.
+
 ## Run locally
 
 1. Clone this repository.
@@ -53,7 +61,7 @@ Useful references:
 
    Example model ID: `meta-llama/Meta-Llama-3-70B-Instruct`.
 
-5. Set a strong random `APP_ACCESS_TOKEN` before exposing the app on the internet.
+5. For account registration and cloud-synced conversations, set `DATABASE_URL` and a strong random `JWT_SECRET`. Optionally set `APP_ACCESS_TOKEN` for the existing web client.
 6. Start HAX.ai:
 
    `npm start`
