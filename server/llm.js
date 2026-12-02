@@ -51,7 +51,7 @@ export function normalizeMessages(input, fileContext = "") {
   }
 
   const messages = selected;
-  const context = String(fileContext || "").slice(0, 1200);
+  const context = String(fileContext || "").slice(0, 9000);
   if (context) {
     const lastUser = messages.findLastIndex((message) => message.role === "user");
     if (lastUser >= 0) {
