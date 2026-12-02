@@ -22,7 +22,7 @@ export const config = {
   visionModel: process.env.VISION_MODEL || "",
   mediaBaseUrl: process.env.MEDIA_BASE_URL || "https://api.openai.com/v1",
   mediaApiKey: process.env.MEDIA_API_KEY || "",
-  transcriptionModel: process.env.TRANSCRIPTION_MODEL || "whisper-1",
+  transcriptionModel: process.env.TRANSCRIPTION_MODEL || "gpt-transcribe",
   ttsModel: process.env.TTS_MODEL || "tts-1",
   imageModel: process.env.IMAGE_MODEL || "gpt-image-1",
   videoMaxSeconds: numberFromEnv("VIDEO_MAX_SECONDS", 120, 5, 600),
