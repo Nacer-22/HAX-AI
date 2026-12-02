@@ -31,13 +31,10 @@ export async function analyzeImage(buffer, mimeType, question) {
   const result = await client.chat.completions.create({
     model: config.visionModel,
     max_tokens: 1600,
-    messages: [{
-      role: "user",
-      content: [
-        { type: "text", text: question || "Describe and analyze this image carefully." },
-        { type: "image_url", image_url: { url: dataUrl } }
-      ]
-    }]
+    messages: [{ role: "user", content: [
+      { type: "text", text: question || "Describe and analyze this image carefully." },
+      { type: "image_url", image_url: { url: dataUrl } }
+    ] }]
   });
   return result.choices?.[0]?.message?.content || "No analysis was returned.";
 }
@@ -45,10 +42,7 @@ export async function analyzeImage(buffer, mimeType, question) {
 export async function transcribeAudio(buffer, filename) {
   const client = mediaClient();
   const file = await toFile(buffer, filename || "recording.webm");
-  const result = await client.audio.transcriptions.create({
-    file,
-    model: config.transcriptionModel
-  });
+  const result = await client.audio.transcriptions.create({ file, model: config.transcriptionModel });
   return result.text || "";
 }
 
@@ -98,24 +92,18 @@ export async function analyzeVideo(buffer, filename, question) {
     await writeFile(input, buffer);
     await runFfmpeg([
       "-hide_banner", "-loglevel", "error", "-i", input,
+      "-t", String(config.videoMaxSeconds),
       "-vf", "fps=1/8,scale=768:-1", "-frames:v", "12",
       path.join(folder, "frame-%02d.jpg")
     ]);
     const names = (await readdir(folder)).filter((name) => name.endsWith(".jpg")).sort();
     if (!names.length) throw new Error("No video frames could be extracted.");
-    const content = [{ type: "text", text: (question || "Summarize this video using the frames in chronological order.") + "\nFrames are sampled every 8 seconds; this is not a full motion or audio analysis." }];
+    const content = [{ type: "text", text: (question || "Summarize this video using the frames in chronological order.") + "\nFrames are sampled every 8 seconds, with a maximum of 12 frames and a configured duration limit. This is not a full motion or audio analysis." }];
     for (const name of names) {
       const bytes = await readFile(path.join(folder, name));
-      content.push({
-        type: "image_url",
-        image_url: { url: "data:image/jpeg;base64," + bytes.toString("base64") }
-      });
+      content.push({ type: "image_url", image_url: { url: "data:image/jpeg;base64," + bytes.toString("base64") } });
     }
-    const result = await client.chat.completions.create({
-      model: config.visionModel,
-      max_tokens: 1800,
-      messages: [{ role: "user", content }]
-    });
+    const result = await client.chat.completions.create({ model: config.visionModel, max_tokens: 1800, messages: [{ role: "user", content }] });
     return result.choices?.[0]?.message?.content || "No video analysis was returned.";
   } finally {
     await rm(folder, { recursive: true, force: true });
