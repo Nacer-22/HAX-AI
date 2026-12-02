@@ -447,13 +447,18 @@ private fun MainShell(
     imageBusy: Boolean, imageUrl: String, imageData: String, onGenerateImage: () -> Unit, onLogout: () -> Unit
 ) {
     Scaffold(
-        containerColor = HaxBg,
+        modifier = Modifier.fillMaxSize().background(
+            Brush.radialGradient(listOf(Color(0x33180008), Color(0x170E0E18), HaxBg), radius = 1250f)
+        ),
+        containerColor = Color.Transparent,
         topBar = {
             Row(
                 Modifier.fillMaxWidth().background(HaxBg).padding(horizontal = 18.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 HaxLogo()
+                Spacer(Modifier.width(8.dp))
+                Image(painter = painterResource(R.drawable.hax_skull), contentDescription = null, modifier = Modifier.size(38.dp), contentScale = ContentScale.Fit)
                 Spacer(Modifier.weight(1f))
                 if (selectedTab == HaxTab.CHAT) {
                     Text(activeTitle.take(24), color = HaxMuted, fontSize = 12.sp)
