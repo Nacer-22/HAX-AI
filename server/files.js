@@ -2,8 +2,9 @@ import path from "node:path";
 import pdfParse from "pdf-parse";
 import mammoth from "mammoth";
 import XLSX from "xlsx";
+import AdmZip from "adm-zip";
 
-const allowed = new Set([".txt", ".md", ".csv", ".json", ".html", ".htm", ".xml", ".log", ".pdf", ".docx", ".xlsx", ".xls"]);
+const allowed = new Set([".txt", ".md", ".csv", ".json", ".html", ".htm", ".xml", ".log", ".pdf", ".docx", ".pptx", ".xlsx", ".xls"]);
 
 function cleanText(value) {
   return String(value || "")
@@ -21,7 +22,7 @@ export async function extractUploadedFile(file) {
 
   const ext = path.extname(file.originalname).toLowerCase();
   if (!allowed.has(ext)) {
-    const error = new Error("Unsupported file type. Supported: PDF, DOCX, XLSX, XLS, TXT, MD, CSV, JSON, HTML, XML and LOG.");
+    const error = new Error("Unsupported file type. Supported: PDF, DOCX, PPTX, XLSX, XLS, TXT, MD, CSV, JSON, HTML, XML and LOG.");
     error.status = 415;
     throw error;
   }
@@ -33,6 +34,20 @@ export async function extractUploadedFile(file) {
   } else if (ext === ".docx") {
     const parsed = await mammoth.extractRawText({ buffer: file.buffer });
     text = parsed.value;
+  } else if (ext === ".pptx") {
+    const archive = new AdmZip(file.buffer);
+    const slides = archive.getEntries()
+      .filter((entry) => /^ppt\/slides\/slide\d+\.xml$/.test(entry.entryName))
+      .sort((a, b) => Number(a.entryName.match(/slide(\d+)/)?.[1] || 0) - Number(b.entryName.match(/slide(\d+)/)?.[1] || 0));
+    text = slides.map((entry, index) => {
+      const xml = entry.getData().toString("utf8");
+      const plain = xml.replace(/<a:br\b[^>]*\/?>(?=)/g, "\n")
+        .replace(/<\/a:p>/g, "\n")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+      return "Slide " + (index + 1) + "\n" + plain;
+    }).join("\n\n");
   } else if (ext === ".xlsx" || ext === ".xls") {
     const workbook = XLSX.read(file.buffer, { type: "buffer" });
     text = workbook.SheetNames.map((name) => {
