@@ -1,16 +1,15 @@
 package ai.hax.app
 
-import android.net.Uri
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSource
-import okio.readUtf8Line
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import java.io.ByteArrayOutputStream
 
 data class HaxUser(val id: String, val name: String, val email: String)
 data class HaxMessage(val role: String, val content: String)
@@ -101,6 +100,7 @@ class HaxApi(private val baseUrl: String, private val token: String) {
         val body = JSONObject().put("messages", array)
             .put("fileContext", fileContext)
             .put("responseMode", mode)
+            .toString()
             .toRequestBody("application/json; charset=utf-8".toMediaType())
         val req = request("/api/chat", "POST", body).newBuilder()
             .header("Content-Type", "application/json")
@@ -115,7 +115,7 @@ class HaxApi(private val baseUrl: String, private val token: String) {
             val source: BufferedSource = response.body?.source() ?: throw IllegalStateException("الخادم لم يرسل محتوى.")
             val result = StringBuilder()
             while (!source.exhausted()) {
-                val line = source.readUtf8Line() ?: continue
+                val line = readSseLine(source) ?: continue
                 if (!line.startsWith("data: ")) continue
                 val data = line.removePrefix("data: ")
                 if (data == "[DONE]") break
@@ -166,4 +166,15 @@ class HaxApi(private val baseUrl: String, private val token: String) {
             return response.body?.bytes() ?: ByteArray(0)
         }
     }
+}
+
+private fun readSseLine(source: BufferedSource): String? {
+    if (source.exhausted()) return null
+    val output = ByteArrayOutputStream()
+    while (!source.exhausted()) {
+        val value = source.readByte().toInt() and 0xff
+        if (value == 10) break
+        if (value != 13) output.write(value)
+    }
+    return output.toString("UTF-8")
 }
