@@ -20,6 +20,9 @@ if (config.nodeEnv === "production" && !config.appAccessToken && !accountsEnable
 await mkdir(config.workspaceDir, { recursive: true });
 
 const app = express();
+// Render terminates TLS and forwards the client IP through X-Forwarded-For.
+// Trust exactly one proxy hop so express-rate-limit can safely identify clients.
+app.set("trust proxy", 1);
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "محاولات كثيرة. حاول لاحقاً." } });
 const videoLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 3, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "تم بلوغ حد طلبات الفيديو مؤقتاً. حاول لاحقاً." } });
 const upload = multer({
