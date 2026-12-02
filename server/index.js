@@ -9,6 +9,9 @@ import { getLlmClient, normalizeMessages } from "./llm.js";
 import { extractUploadedFile } from "./files.js";
 import { analyzeImage, analyzeVideo, generateImage, synthesizeSpeech, transcribeAudio } from "./media.js";
 import { runAgent } from "./tools.js";
+import { initAccountStore, accountsEnabled, registerAccount, loginAccount, verifyAccountToken, findAccount, listUserConversations, saveUserConversation, deleteUserConversation } from "./accounts.js";
+
+await initAccountStore();
 
 if (config.nodeEnv === "production" && !config.appAccessToken) {
   throw new Error("APP_ACCESS_TOKEN must be set in production before HAX.ai can start.");
@@ -49,12 +52,23 @@ app.use(rateLimit({
 }));
 
 function isAuthorized(req) {
+  const supplied = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const account = verifyAccountToken(supplied);
+  if (account) { req.account = account; return true; }
   if (!config.appAccessToken) return config.nodeEnv !== "production";
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const left = Buffer.from(supplied);
   const right = Buffer.from(config.appAccessToken);
   return left.length === right.length && timingSafeEqual(left, right);
 }
+
+app.post("/api/auth/register", async (req, res, next) => {
+  try { res.status(201).json(await registerAccount({ email: req.body?.email, password: req.body?.password, name: req.body?.name })); }
+  catch (error) { if (error.status) return res.status(error.status).json({ error: error.message }); next(error); }
+});
+app.post("/api/auth/login", async (req, res, next) => {
+  try { res.json(await loginAccount({ email: req.body?.email, password: req.body?.password })); }
+  catch (error) { if (error.status) return res.status(error.status).json({ error: error.message }); next(error); }
+});
 
 app.get("/api/health", (_req, res) => {
   res.json({
@@ -72,6 +86,33 @@ app.get("/api/health", (_req, res) => {
 app.use("/api", (req, res, next) => {
   if (!isAuthorized(req)) return res.status(401).json({ error: "Enter the HAX.ai access token in Settings." });
   next();
+});
+
+app.get("/api/auth/me", async (req, res, next) => {
+  try {
+    if (!req.account) return res.status(401).json({ error: "هذه الجلسة ليست مرتبطة بحساب مستخدم." });
+    const user = await findAccount(req.account.id);
+    if (!user) return res.status(404).json({ error: "الحساب غير موجود." });
+    res.json({ user });
+  } catch (error) { next(error); }
+});
+app.get("/api/conversations", async (req, res, next) => {
+  try {
+    if (!req.account) return res.status(401).json({ error: "سجل الدخول أولاً." });
+    res.json({ conversations: await listUserConversations(req.account.id) });
+  } catch (error) { next(error); }
+});
+app.put("/api/conversations/:id", async (req, res, next) => {
+  try {
+    if (!req.account) return res.status(401).json({ error: "سجل الدخول أولاً." });
+    res.json({ conversation: await saveUserConversation(req.account.id, { id: req.params.id, title: req.body?.title, messages: req.body?.messages }) });
+  } catch (error) { if (error.status) return res.status(error.status).json({ error: error.message }); next(error); }
+});
+app.delete("/api/conversations/:id", async (req, res, next) => {
+  try {
+    if (!req.account) return res.status(401).json({ error: "سجل الدخول أولاً." });
+    res.json({ deleted: await deleteUserConversation(req.account.id, req.params.id) });
+  } catch (error) { next(error); }
 });
 
 app.get("/api/config", (_req, res) => {
@@ -97,8 +138,8 @@ app.post("/api/chat", async (req, res, next) => {
     const stream = await client.chat.completions.create({
       model: config.llmModel,
       messages,
-      temperature: config.llmTemperature,
-      max_tokens: config.llmMaxTokens,
+      temperature: ({ quick: 0.35, balanced: config.llmTemperature, extended: 0.5 }[req.body?.responseMode] ?? config.llmTemperature),
+      max_tokens: ({ quick: 700, balanced: config.llmMaxTokens, extended: Math.min(3072, config.llmMaxTokens * 2) }[req.body?.responseMode] ?? config.llmMaxTokens),
       stream: true
     });
     res.status(200);
