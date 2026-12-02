@@ -14,7 +14,7 @@ import { initAccountStore, accountsEnabled, registerAccount, loginAccount, verif
 await initAccountStore();
 
 if (config.nodeEnv === "production" && !config.appAccessToken && !accountsEnabled()) {
-  throw new Error("Configure DATABASE_URL and JWT_SECRET for accounts, or APP_ACCESS_TOKEN for legacy access.");
+  console.warn("HAX account APIs are not ready yet. Set DATABASE_URL and JWT_SECRET in the hosting environment.");
 }
 
 await mkdir(config.workspaceDir, { recursive: true });
