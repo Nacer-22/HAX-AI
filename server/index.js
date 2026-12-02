@@ -13,7 +13,7 @@ import { initAccountStore, accountsEnabled, registerAccount, loginAccount, verif
 
 await initAccountStore();
 
-if (config.nodeEnv === "production" && !config.appAccessToken && !accountsEnabled()) {
+if (config.nodeEnv === "production" && !config.appAccessToken && !accountsEnabled() && !config.allowGuestChat) {
   console.warn("HAX account APIs are not ready yet. Set DATABASE_URL and JWT_SECRET in the hosting environment.");
 }
 
@@ -76,6 +76,7 @@ app.post("/api/auth/login", authLimiter, async (req, res, next) => {
 });
 
 const providerHealthLimiter = rateLimit({ windowMs: 60 * 1000, limit: 3, standardHeaders: "draft-7", legacyHeaders: false });
+const guestChatLimiter = rateLimit({ windowMs: 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "طلبات كثيرة بسرعة. انتظر دقيقة ثم حاول مجدداً." } });
 app.get("/api/health/provider", providerHealthLimiter, async (_req, res) => {
   if (!config.llmBaseUrl || !config.llmApiKey) {
     return res.status(503).json({ ok: false, providerConfigured: false, model: config.llmModel });
@@ -100,7 +101,7 @@ app.get("/api/health/provider", providerHealthLimiter, async (_req, res) => {
       providerConfigured: true,
       providerReachable: false,
       model: config.llmModel,
-      error: error.status === 401 || error.status === 403 ? "Ollama rejected the API key." : "Could not query the Ollama model catalogue.",
+      error: error.status === 401 || error.status === 403 ? "The configured LLM provider rejected the API key." : "Could not query the configured provider model catalogue.",
       providerStatus: Number(error.status) || null
     });
   }
@@ -120,6 +121,11 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api", (req, res, next) => {
+  // Optional public chat mode: expose only the chat endpoint, with a strict per-IP limit.
+  // Account, admin, file, search, and media endpoints remain protected.
+  if (config.allowGuestChat && req.method === "POST" && req.path === "/chat") {
+    return guestChatLimiter(req, res, next);
+  }
   if (!isAuthorized(req)) return res.status(401).json({ error: "Enter the HAX.ai access token in Settings." });
   next();
 });
@@ -378,34 +384,23 @@ app.use((error, _req, res, _next) => {
   res.status(safeStatus).json({ error: message || "Unexpected server error." });
 });
 
-async function diagnoseOllamaProvider() {
+async function diagnoseLlmProvider() {
   if (!config.llmApiKey || !config.llmBaseUrl) {
-    console.log("HAX provider diagnostic: credentials are not configured.");
+    console.log("HAX provider diagnostic: LLM credentials are not configured.");
     return;
   }
   try {
-    const response = await fetch("https://ollama.com/api/tags", {
-      headers: { Authorization: "Bearer " + config.llmApiKey, Accept: "application/json" },
-      signal: AbortSignal.timeout(15000)
-    });
-    if (!response.ok) {
-      console.log("HAX provider diagnostic: Ollama rejected the credential or request (HTTP " + response.status + ").");
-      return;
-    }
-    const data = await response.json();
-    const models = Array.isArray(data.models) ? data.models : [];
-    const names = models.map((item) => String(item.name || item.model || ""));
-    const configured = names.some((name) => name.toLowerCase() === config.llmModel.toLowerCase());
-    const llamaModels = names.filter((name) => name.toLowerCase().includes("llama3")).slice(0, 12);
-    console.log("HAX provider diagnostic: Ollama authentication succeeded; " + models.length + " cloud models listed; configured model available: " + configured + ".");
-    if (!configured) console.log("HAX provider diagnostic: listed Llama 3 IDs: " + (llamaModels.join(", ") || "none listed") + ".");
-    console.log("HAX provider diagnostic: available cloud model IDs: " + names.join(", ") + ".");
+    const catalog = await getLlmClient().models.list();
+    const ids = (catalog.data || []).map((item) => String(item.id || "")).filter(Boolean);
+    const available = ids.some((id) => id.toLowerCase() === config.llmModel.toLowerCase());
+    console.log("HAX provider diagnostic: configured provider authentication succeeded; " + ids.length + " models listed; configured model available: " + available + ".");
+    if (!available) console.log("HAX provider diagnostic: configured model ID was not present in the provider catalogue: " + config.llmModel);
   } catch (error) {
-    console.log("HAX provider diagnostic: request failed (" + (error.name || "network error") + ").");
+    console.log("HAX provider diagnostic: provider request failed (HTTP " + (Number(error.status) || "unknown") + ", " + (error.name || "Error") + ").");
   }
 }
 
 app.listen(config.port, "0.0.0.0", () => {
   console.log("HAX.ai listening on port " + config.port);
-  void diagnoseOllamaProvider();
+  void diagnoseLlmProvider();
 });
