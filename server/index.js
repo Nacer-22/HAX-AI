@@ -137,6 +137,7 @@ app.get("/api/config", (_req, res) => {
       audio: Boolean(config.mediaApiKey),
       video: Boolean(config.visionBaseUrl && config.visionApiKey && config.visionModel),
       imageGeneration: Boolean(config.mediaApiKey),
+      videoGeneration: Boolean(config.falApiKey),
       codingWorkspace: true
     }
   });
