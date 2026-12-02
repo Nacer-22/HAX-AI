@@ -1,3 +1,10 @@
+databases:
+  - name: hax-ai-db
+    databaseName: hax_ai
+    plan: free
+    region: frankfurt
+    ipAllowList: []
+
 services:
   - type: web
     name: hax-ai-nacer22
@@ -15,34 +22,20 @@ services:
       - key: WORKSPACE_DIR
         value: /tmp/hax-ai-workspace
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: hax-ai-db
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_EMAILS
-        sync: false
-      - key: LLM_BASE_URL
-        sync: false
-      - key: LLM_API_KEY
-        sync: false
+        value: nacerbenzida614@gmail.com
       - key: LLM_MODEL
         value: meta-llama/Meta-Llama-3-70B-Instruct
       - key: LLM_MAX_TOKENS
         value: "1536"
       - key: LLM_TEMPERATURE
         value: "0.65"
-      - key: FAL_KEY
-        sync: false
       - key: VIDEO_MODEL
         value: fal-ai/wan/v2.7/text-to-video
-      - key: TAVILY_API_KEY
-        sync: false
-      - key: VISION_BASE_URL
-        sync: false
-      - key: VISION_API_KEY
-        sync: false
-      - key: VISION_MODEL
-        sync: false
       - key: MEDIA_BASE_URL
         value: https://api.openai.com/v1
-      - key: MEDIA_API_KEY
-        sync: false
