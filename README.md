@@ -32,7 +32,7 @@ Useful references:
 
 ## Requirements
 
-- Node.js 20.11 or newer.
+- Node.js 22 or newer.
 - An OpenAI-compatible inference endpoint running the exact Llama 3 70B Instruct checkpoint.
 - A provider API key for that endpoint.
 - Optional provider keys for the additional features listed below.
@@ -109,7 +109,7 @@ Set a persistent volume mounted at the desired `WORKSPACE_DIR` if you want codin
 
 ### Other hosts
 
-Use Node 20.11+ and run `npm install` followed by `npm start`. Configure the platform to expose the port in `PORT`. In production, HAX.ai refuses to start without `APP_ACCESS_TOKEN`.
+Use Node 22+ and run `npm install` followed by `npm start`. Configure the platform to expose the port in `PORT`. In production, HAX.ai refuses to start without `APP_ACCESS_TOKEN`.
 
 ## Security and privacy
 
