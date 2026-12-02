@@ -21,6 +21,7 @@ await mkdir(config.workspaceDir, { recursive: true });
 
 const app = express();
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "محاولات كثيرة. حاول لاحقاً." } });
+const videoLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 3, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "تم بلوغ حد طلبات الفيديو مؤقتاً. حاول لاحقاً." } });
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: config.maxUploadBytes, files: 1 }
@@ -241,6 +242,86 @@ app.post("/api/media/speech", async (req, res, next) => {
     res.send(audio);
   } catch (error) { next(error); }
 });
+function getFalVideoQueueBase() {
+  const parts = String(config.videoModel || "").split("/").filter(Boolean);
+  if (parts.length < 3) {
+    const error = new Error("VIDEO_MODEL must use owner/app/endpoint format.");
+    error.status = 500;
+    throw error;
+  }
+  return "https://queue.fal.run/" + parts.map(encodeURIComponent).join("/");
+}
+
+app.post("/api/media/video-generate", videoLimiter, async (req, res, next) => {
+  try {
+    if (!config.falApiKey) return res.status(503).json({ error: "توليد الفيديو غير مفعّل بعد. أضف FAL_KEY إلى إعدادات الخادم." });
+    const prompt = String(req.body?.prompt || "").trim().slice(0, 5000);
+    const duration = Number(req.body?.duration ?? 5);
+    const aspectRatio = String(req.body?.aspectRatio || "16:9");
+    const resolution = String(req.body?.resolution || "720p");
+    const allowedRatios = new Set(["16:9", "9:16", "1:1", "4:3", "3:4"]);
+    if (!prompt) return res.status(400).json({ error: "اكتب وصف الفيديو أولاً." });
+    if (!Number.isInteger(duration) || duration < 2 || duration > 15) return res.status(400).json({ error: "مدة الفيديو يجب أن تكون بين 2 و15 ثانية." });
+    if (!allowedRatios.has(aspectRatio)) return res.status(400).json({ error: "نسبة أبعاد الفيديو غير مدعومة." });
+    if (!["720p", "1080p"].includes(resolution)) return res.status(400).json({ error: "الدقة المطلوبة غير مدعومة." });
+    const response = await fetch(getFalVideoQueueBase(), {
+      method: "POST",
+      headers: { Authorization: "Key " + config.falApiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt,
+        duration: String(duration),
+        aspect_ratio: aspectRatio,
+        resolution,
+        enable_prompt_expansion: true,
+        enable_safety_checker: true
+      }),
+      signal: AbortSignal.timeout(30000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.detail || data.error || "فشل إرسال مهمة الفيديو إلى المزود.");
+      error.status = response.status === 401 ? 502 : 502;
+      throw error;
+    }
+    if (!data.request_id) throw new Error("لم يرجع مزود الفيديو رقم المهمة.");
+    res.status(202).json({
+      requestId: data.request_id,
+      status: data.status || "IN_QUEUE",
+      queuePosition: data.queue_position ?? null
+    });
+  } catch (error) { next(error); }
+});
+
+app.get("/api/media/video-generate/:requestId", async (req, res, next) => {
+  try {
+    if (!config.falApiKey) return res.status(503).json({ error: "توليد الفيديو غير مفعّل." });
+    const requestId = String(req.params.requestId || "");
+    if (!/^[0-9a-f-]{36}$/i.test(requestId)) return res.status(400).json({ error: "رقم مهمة الفيديو غير صالح." });
+    const base = getFalVideoQueueBase();
+    const auth = { Authorization: "Key " + config.falApiKey };
+    const statusResponse = await fetch(base + "/requests/" + requestId + "/status", {
+      headers: auth,
+      signal: AbortSignal.timeout(15000)
+    });
+    const statusData = await statusResponse.json().catch(() => ({}));
+    if (!statusResponse.ok) return res.status(502).json({ error: statusData.detail || "تعذر قراءة حالة الفيديو." });
+    if (statusData.status !== "COMPLETED") {
+      return res.json({ status: statusData.status || "IN_PROGRESS", queuePosition: statusData.queue_position ?? null });
+    }
+    if (statusData.error) return res.json({ status: "FAILED", error: statusData.error });
+    const resultResponse = await fetch(base + "/requests/" + requestId, {
+      headers: auth,
+      signal: AbortSignal.timeout(20000)
+    });
+    const resultData = await resultResponse.json().catch(() => ({}));
+    if (!resultResponse.ok) return res.status(502).json({ error: resultData.detail || "اكتمل الطلب لكن تعذر جلب ملف الفيديو." });
+    const videoUrl = resultData.video?.url;
+    if (!videoUrl) return res.json({ status: "FAILED", error: "لم يرجع النموذج رابط ملف الفيديو." });
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ status: "COMPLETED", videoUrl, duration: resultData.video?.duration ?? null, width: resultData.video?.width ?? null, height: resultData.video?.height ?? null });
+  } catch (error) { next(error); }
+});
+
 app.post("/api/media/image-generate", async (req, res, next) => {
   try {
     const prompt = String(req.body?.prompt || "").trim();
