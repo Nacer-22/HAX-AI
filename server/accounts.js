@@ -146,3 +146,45 @@ export async function deleteUserConversation(userId, id) {
   const result = await pool.query("DELETE FROM hax_conversations WHERE id=$1 AND user_id=$2", [id, userId]);
   return result.rowCount > 0;
 }
+
+
+export function isAdminEmail(email) {
+  const allowed = (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  return Boolean(email && allowed.includes(String(email).trim().toLowerCase()));
+}
+
+export async function getAdminOverview() {
+  requireStore();
+  const [summary, users] = await Promise.all([
+    pool.query(`
+      SELECT
+        (SELECT COUNT(*)::int FROM hax_users) AS users_total,
+        (SELECT COUNT(*)::int FROM hax_conversations) AS conversations_total,
+        (SELECT COUNT(*)::int FROM hax_users WHERE created_at >= NOW() - INTERVAL '7 days') AS users_last_7_days
+    `),
+    pool.query(`
+      SELECT u.id, u.email, u.display_name, u.created_at,
+        COUNT(c.id)::int AS conversation_count,
+        MAX(c.updated_at) AS last_activity
+      FROM hax_users u
+      LEFT JOIN hax_conversations c ON c.user_id = u.id
+      GROUP BY u.id
+      ORDER BY u.created_at DESC
+      LIMIT 500
+    `)
+  ]);
+  return {
+    stats: summary.rows[0],
+    users: users.rows.map((user) => ({
+      id: user.id,
+      email: user.email,
+      name: user.display_name,
+      createdAt: user.created_at,
+      conversationCount: user.conversation_count,
+      lastActivity: user.last_activity
+    }))
+  };
+}
