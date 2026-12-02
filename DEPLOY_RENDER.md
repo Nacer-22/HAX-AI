@@ -11,7 +11,7 @@ Neon's Free PostgreSQL tier currently provides 1 GB storage and 100 compute-hour
 ## Deploy
 
 1. Create a Neon project and database. Copy the pooled PostgreSQL connection string (include SSL).
-2. Create a GitHub repository for this branch (or import this repository using GitHub's Import repository flow). Keep this repository private if you do not want the source public.
+2. Import this repository into a separate GitHub repository: open https://github.com/new/import, use source URL `https://github.com/Nacer-22/HAX-AI.git`, choose owner `Nacer-22`, and name the new repository `HAX-AI-REBUILT`. Keep it private if you do not want the source public. Ensure the `render-rebuild` branch is included; the Render Blueprint points to that branch.
 3. In Render, create a new Blueprint and connect the repository. Select the `render.yaml` Blueprint.
 4. Render will prompt for `DATABASE_URL`, `ADMIN_EMAILS`, and provider credentials. Set:
    - `DATABASE_URL`: Neon pooled connection string.
@@ -30,7 +30,7 @@ Open GitHub Actions → **Build HAX.ai Android APK** → **Run workflow**. Enter
 
 ## Llama provider
 
-The backend is configured for the Meta Llama 3 70B Instruct model name. The actual inference provider must still offer that exact model identifier at the configured base URL. Provider availability, model access and charges depend on the provider account; this repository does not bundle an inference key.
+The current Blueprint defaults to the exact Meta Llama 3 70B Instruct model identifier. This is not bundled or served by Render. It requires an OpenAI-compatible inference endpoint that still offers that exact model identifier; some providers have retired earlier Llama 3 endpoints, while dedicated hosting for the 70B model can be expensive. Verify the model ID and price in the provider's live catalogue before setting `LLM_MODEL`. Provider availability and charges depend on your provider account; this repository does not bundle an inference key.
 
 ## Security
 
