@@ -493,7 +493,10 @@ private fun MainShell(
     bannerMessage: String, onPickFile: () -> Unit, onVoice: () -> Unit, voiceResult: String, onVoiceConsumed: () -> Unit,
     responseMode: String, onResponseMode: (String) -> Unit, searchEnabled: Boolean, onSearch: (Boolean) -> Unit,
     agentEnabled: Boolean, onAgent: (Boolean) -> Unit, imagePrompt: String, onImagePrompt: (String) -> Unit,
-    imageBusy: Boolean, imageUrl: String, imageData: String, onGenerateImage: () -> Unit, onLogout: () -> Unit
+    imageBusy: Boolean, imageUrl: String, imageData: String, onGenerateImage: () -> Unit,
+    videoPrompt: String, onVideoPrompt: (String) -> Unit, videoDuration: Int, onVideoDuration: (Int) -> Unit,
+    videoBusy: Boolean, videoStatusText: String, videoUrl: String, onGenerateVideo: () -> Unit,
+    onLogout: () -> Unit
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize().background(
@@ -545,7 +548,12 @@ private fun MainShell(
                 )
                 HaxTab.HISTORY -> HistoryPage(conversations, onOpenChat, onDeleteChat, onNewChat)
                 HaxTab.FILES -> FilesPage(pendingFileName, uploading, onPickFile)
-                HaxTab.EXPLORE -> ExplorePage(imagePrompt, onImagePrompt, imageBusy, imageUrl, imageData, bannerMessage, onGenerateImage, onSearch = { onSearch(true); onTabChange(HaxTab.CHAT) }, onAgent = { onAgent(true); onTabChange(HaxTab.CHAT) })
+                HaxTab.EXPLORE -> ExplorePage(
+                    imagePrompt, onImagePrompt, imageBusy, imageUrl, imageData, bannerMessage, onGenerateImage,
+                    videoPrompt, onVideoPrompt, videoDuration, onVideoDuration, videoBusy, videoStatusText, videoUrl, onGenerateVideo,
+                    onSearch = { onSearch(true); onTabChange(HaxTab.CHAT) },
+                    onAgent = { onAgent(true); onTabChange(HaxTab.CHAT) }
+                )
                 HaxTab.PROFILE -> ProfilePage(user, responseMode, onResponseMode, onLogout)
             }
         }
@@ -714,7 +722,10 @@ private fun FilesPage(fileName: String, uploading: Boolean, onPickFile: () -> Un
 @Composable
 private fun ExplorePage(
     prompt: String, onPrompt: (String) -> Unit, busy: Boolean, imageUrl: String, imageData: String,
-    banner: String, onGenerate: () -> Unit, onSearch: () -> Unit, onAgent: () -> Unit
+    banner: String, onGenerate: () -> Unit,
+    videoPrompt: String, onVideoPrompt: (String) -> Unit, videoDuration: Int, onVideoDuration: (Int) -> Unit,
+    videoBusy: Boolean, videoStatusText: String, videoUrl: String, onGenerateVideo: () -> Unit,
+    onSearch: () -> Unit, onAgent: () -> Unit
 ) {
     val context = LocalContext.current
     val bitmap = remember(imageData) {
