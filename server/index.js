@@ -13,8 +13,8 @@ import { initAccountStore, accountsEnabled, registerAccount, loginAccount, verif
 
 await initAccountStore();
 
-if (config.nodeEnv === "production" && !config.appAccessToken) {
-  throw new Error("APP_ACCESS_TOKEN must be set in production before HAX.ai can start.");
+if (config.nodeEnv === "production" && !config.appAccessToken && !accountsEnabled()) {
+  throw new Error("Configure DATABASE_URL and JWT_SECRET for accounts, or APP_ACCESS_TOKEN for legacy access.");
 }
 
 await mkdir(config.workspaceDir, { recursive: true });
@@ -52,7 +52,7 @@ app.use(rateLimit({
 }));
 
 function isAuthorized(req) {
-  const supplied = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const account = verifyAccountToken(supplied);
   if (account) { req.account = account; return true; }
   if (!config.appAccessToken) return config.nodeEnv !== "production";
