@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09090d">
+  <title>HAX Control — Nacer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <div class="red-glow glow-one"></div><div class="red-glow glow-two"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">H</span><span><b>HAX<span>.ai</span></b><small>CONTROL CENTER</small></span></a>
+      <div class="top-meta"><span class="live-dot"></span><span>مساحة الإدارة</span><span class="owner-tag">NACER</span></div>
+    </header>
+
+    <section id="loginView" class="login-layout">
+      <div class="login-visual">
+        <div class="skull-halo"><img src="/assets/hax-skull.webp" alt="HAX crowned skull emblem"></div>
+        <div class="eyebrow">PRIVATE ADMINISTRATION</div>
+        <h1>تحكّم في عالم <em>HAX</em></h1>
+        <p>مساحة الإدارة الخاصة لمتابعة الحسابات ونشاط المستخدمين بشكل آمن ومنظّم.</p>
+        <div class="feature-pills"><span>حسابات المستخدمين</span><span>إحصائيات مباشرة</span><span>إدارة خاصة</span></div>
+      </div>
+      <form id="loginForm" class="glass-card login-card">
+        <div class="card-kicker">ADMIN ACCESS</div>
+        <h2>مرحباً بعودتك</h2>
+        <p>سجّل الدخول بحساب الإدارة المصرّح له.</p>
+        <label>البريد الإلكتروني<input id="email" type="email" autocomplete="username" placeholder="admin@example.com" required></label>
+        <label>كلمة المرور<input id="password" type="password" autocomplete="current-password" placeholder="••••••••••" required></label>
+        <div id="loginError" class="error hidden" role="alert"></div>
+        <button id="loginButton" class="primary-button" type="submit"><span>دخول لوحة التحكم</span><b>←</b></button>
+        <small class="secure-note">اتصال مشفّر • لا تُعرض كلمات المرور أو مفاتيح الخادم</small>
+      </form>
+    </section>
+
+    <section id="dashboardView" class="dashboard hidden">
+      <aside class="side-card glass-card">
+        <div class="side-brand"><img src="/assets/hax-skull.webp" alt=""><div><b>HAX CONTROL</b><small>OWNER CONSOLE</small></div></div>
+        <div class="side-label">الرئيسية</div>
+        <button class="side-link active" type="button"><span>◈</span> نظرة عامة</button>
+        <button class="side-link" id="usersShortcut" type="button"><span>♙</span> المستخدمون</button>
+        <div class="side-bottom">
+          <div class="owner-mini"><span class="owner-avatar">N</span><div><b>Nacer</b><small>Administrator</small></div></div>
+          <button id="logoutButton" class="logout-button" type="button">تسجيل الخروج</button>
+        </div>
+      </aside>
+
+      <div class="dashboard-main">
+        <div class="page-heading"><div><div class="eyebrow">HAX / OVERVIEW</div><h1>لوحة القيادة</h1><p>مرحباً بك، هذه نظرة منظّمة على حسابات HAX.ai.</p></div><button id="refreshButton" class="ghost-button" type="button">↻ تحديث البيانات</button></div>
+        <div class="stats-grid">
+          <article class="stat-card glass-card"><span class="stat-icon">♙</span><small>إجمالي الحسابات</small><strong id="totalUsers">—</strong><span class="stat-foot">كل المستخدمين المسجّلين</span></article>
+          <article class="stat-card glass-card"><span class="stat-icon">✦</span><small>محادثات محفوظة</small><strong id="totalChats">—</strong><span class="stat-foot">المحادثات المتزامنة</span></article>
+          <article class="stat-card glass-card"><span class="stat-icon">↗</span><small>حسابات آخر 7 أيام</small><strong id="newUsers">—</strong><span class="stat-foot">تسجيلات حديثة</span></article>
+        </div>
+        <section id="usersPanel" class="users-panel glass-card">
+          <div class="panel-heading"><div><div class="eyebrow">ACCOUNT DIRECTORY</div><h2>حسابات المستخدمين</h2><p>الحسابات التي أنشأت ملفاً في تطبيق HAX.ai.</p></div><div class="count-chip" id="visibleCount">0 حساب</div></div>
+          <div class="table-tools"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="ابحث بالاسم أو البريد الإلكتروني..."></label><span class="privacy-label">المعلومات الحساسة مخفية</span></div>
+          <div class="table-wrap"><table><thead><tr><th>المستخدم</th><th>البريد الإلكتروني</th><th>تاريخ التسجيل</th><th>المحادثات</th><th>آخر نشاط</th></tr></thead><tbody id="usersBody"><tr><td colspan="5" class="empty-row">جارٍ تحميل الحسابات...</td></tr></tbody></table></div>
+          <div id="dashboardError" class="error hidden" role="alert"></div>
+        </section>
+        <footer>HAX.ai <span>•</span> NACER CONTROL <span>•</span> واجهة إدارة خاصة</footer>
+      </div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>
