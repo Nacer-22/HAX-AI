@@ -67,7 +67,7 @@ export async function registerAccount({ email, password, name }) {
   requireStore();
   const normalizedEmail = String(email || "").trim().toLowerCase();
   const displayName = String(name || "").trim().slice(0, 60);
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 254) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 254) {
     const error = new Error("أدخل بريداً إلكترونياً صحيحاً."); error.status = 400; throw error;
   }
   if (typeof password !== "string" || password.length < 8 || password.length > 128) {
