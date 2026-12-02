@@ -280,7 +280,7 @@ async function refreshStatus() {
     $("capSearch").textContent = data.features.webSearch ? "●" : "○";
     $("capVision").className = data.features.imageUnderstanding ? "enabled" : "";
     $("capVision").textContent = data.features.imageUnderstanding ? "●" : "○";
-    $("capMedia").className = data.features.audio || data.features.imageGeneration ? "enabled" : "";
+    $("capMedia").className = data.features.audio || data.features.imageGeneration || data.features.videoGeneration ? "enabled" : "";
     $("capMedia").textContent = data.features.audio || data.features.imageGeneration ? "●" : "○";
   } catch (error) {
     $("coreStatus").textContent = "LOCKED";
