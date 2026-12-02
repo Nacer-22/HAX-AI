@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = android.graphics.Color.rgb(8, 9, 13)
         window.navigationBarColor = android.graphics.Color.rgb(8, 9, 13)
         val prefs = getSharedPreferences("hax_ai", Context.MODE_PRIVATE)
-        setContent { HaxApp(prefs) }
+        setContent { HaxApp(prefs, SecureTokenStore(this)) }
     }
 }
 
@@ -72,11 +72,11 @@ private enum class HaxTab(val label: String) {
 }
 
 @Composable
-private fun HaxApp(prefs: SharedPreferences) {
+private fun HaxApp(prefs: SharedPreferences, secureTokens: SecureTokenStore) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val server = BuildConfig.DEFAULT_SERVER_URL
-    var token by remember { mutableStateOf(prefs.getString("token", "") ?: "") }
+    var token by remember { mutableStateOf(secureTokens.read().orEmpty()) }
     var user by remember { mutableStateOf<HaxUser?>(null) }
     var checkingSession by remember { mutableStateOf(token.isNotBlank()) }
     var sessionError by remember { mutableStateOf("") }
@@ -148,7 +148,7 @@ private fun HaxApp(prefs: SharedPreferences) {
             } catch (error: Exception) {
                 sessionError = error.message ?: "تعذر التحقق من الجلسة."
                 if (sessionError.contains("401") || sessionError.contains("token", true) || sessionError.contains("جلسة", true)) {
-                    prefs.edit().remove("token").apply()
+                    secureTokens.clear(); prefs.edit().remove("token").apply()
                     token = ""
                 }
             } finally {
@@ -158,7 +158,8 @@ private fun HaxApp(prefs: SharedPreferences) {
     }
 
     fun saveSession(newToken: String, newUser: HaxUser) {
-        prefs.edit().putString("token", newToken).putString("user_name", newUser.name)
+        secureTokens.save(newToken)
+        prefs.edit().remove("token").putString("user_name", newUser.name)
             .putString("user_email", newUser.email).apply()
         token = newToken
         user = newUser
@@ -166,7 +167,7 @@ private fun HaxApp(prefs: SharedPreferences) {
     }
 
     fun signOut() {
-        prefs.edit().remove("token").remove("user_name").remove("user_email").apply()
+        secureTokens.clear(); prefs.edit().remove("token").remove("user_name").remove("user_email").apply()
         token = ""
         user = null
         conversations.clear()
