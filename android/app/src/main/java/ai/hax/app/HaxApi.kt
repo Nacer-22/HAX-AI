@@ -156,6 +156,21 @@ class HaxApi(private val baseUrl: String, private val token: String) {
         return data.optString("text").ifBlank { data.optString("dataUrl").ifBlank { data.optString("url", "تم رفع الملف ومعالجته.") } }
     }
 
+
+    fun createVideoGeneration(prompt: String, duration: Int, aspectRatio: String, resolution: String): JSONObject {
+        val body = JSONObject()
+            .put("prompt", prompt.take(5000))
+            .put("duration", duration)
+            .put("aspectRatio", aspectRatio)
+            .put("resolution", resolution)
+        return executeJson(request("/api/media/video-generate", "POST", jsonBody(body)))
+    }
+
+    fun videoGenerationStatus(requestId: String): JSONObject {
+        require(requestId.matches(Regex("^[0-9a-fA-F-]{36}$"))) { "Invalid video request ID." }
+        return executeJson(request("/api/media/video-generate/" + requestId))
+    }
+
     fun generateImage(prompt: String): JSONObject =
         executeJson(request("/api/media/image-generate", "POST", jsonBody(JSONObject().put("prompt", prompt))))
 
