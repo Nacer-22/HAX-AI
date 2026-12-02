@@ -40,18 +40,39 @@ async function verifiedReadPath(relativePath) {
 }
 
 async function verifiedWritePath(relativePath) {
+  const lexicalRoot = path.resolve(config.workspaceDir);
   const lexical = safeWorkspacePath(relativePath);
-  const root = await realpath(config.workspaceDir);
-  await mkdir(path.dirname(lexical), { recursive: true });
-  const parent = await realpath(path.dirname(lexical));
-  assertInside(root, parent);
+  const root = await realpath(lexicalRoot);
+  const relativeDirectory = path.relative(lexicalRoot, path.dirname(lexical));
+  if (relativeDirectory.startsWith("..") || path.isAbsolute(relativeDirectory)) {
+    throw new Error("Directory is outside the workspace.");
+  }
+
+  let current = root;
+  for (const part of relativeDirectory.split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+    try {
+      const info = await lstat(current);
+      if (info.isSymbolicLink() || !info.isDirectory()) {
+        throw new Error("Symbolic links and non-directory path components are blocked.");
+      }
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      await mkdir(current);
+    }
+    const resolved = await realpath(current);
+    assertInside(root, resolved);
+    current = resolved;
+  }
+
+  const target = path.join(current, path.basename(lexical));
   try {
-    const existing = await lstat(lexical);
-    if (existing.isSymbolicLink()) throw new Error("Writing through symbolic links is blocked.");
+    const info = await lstat(target);
+    if (info.isSymbolicLink()) throw new Error("Writing through symbolic links is blocked.");
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  return path.join(parent, path.basename(lexical));
+  return target;
 }
 
 async function searchWeb(query) {
