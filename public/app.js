@@ -289,14 +289,27 @@ async function refreshStatus() {
   }
 }
 
-function speakText(text) {
-  if (!("speechSynthesis" in window)) return toast("القراءة الصوتية غير مدعومة في هذا المتصفح.");
+async function speakText(text) {
+  try {
+    const response = await fetch("/api/media/speech", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ text: String(text).slice(0, 4000), voice: "alloy" })
+    });
+    if (response.ok) {
+      const audioUrl = URL.createObjectURL(await response.blob());
+      const audio = new Audio(audioUrl);
+      audio.onended = () => URL.revokeObjectURL(audioUrl);
+      await audio.play();
+      return;
+    }
+  } catch {}
+  if (!("speechSynthesis" in window)) return toast("القراءة الصوتية غير متاحة حالياً.");
   window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text.slice(0, 4500));
+  const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 4500));
   utterance.lang = "ar-DZ";
   window.speechSynthesis.speak(utterance);
 }
-
 function setupVoice() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
