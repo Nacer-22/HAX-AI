@@ -2,7 +2,7 @@ name: HAX.ai checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, render-rebuild]
   pull_request:
     branches: [main]
 
