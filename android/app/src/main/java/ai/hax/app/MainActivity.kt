@@ -93,6 +93,7 @@ private fun HaxApp(prefs: SharedPreferences) {
     var generatedImageData by remember { mutableStateOf("") }
     var imagePrompt by remember { mutableStateOf("") }
     var bannerMessage by remember { mutableStateOf("") }
+    var voiceResult by remember { mutableStateOf("") }
     var isBusy by remember { mutableStateOf(false) }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -124,7 +125,7 @@ private fun HaxApp(prefs: SharedPreferences) {
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!spoken.isNullOrBlank()) bannerMessage = "تم تحويل الكلام إلى نص؛ الصقه في مربع الرسالة."
+        voiceResult = spoken.orEmpty()
     }
 
     LaunchedEffect(token, server) {
@@ -192,10 +193,13 @@ private fun HaxApp(prefs: SharedPreferences) {
 
     suspend fun syncConversation() {
         if (messages.isEmpty()) return
-        val title = messages.firstOrNull { it.role == "user" }?.content?.take(60) ?: "محادثة جديدة"
+        val snapshot = messages.toList()
+        val title = snapshot.firstOrNull { it.role == "user" }?.content?.take(60) ?: "محادثة جديدة"
+        val latest = withContext(Dispatchers.IO) {
+            api.saveConversation(activeId, title, snapshot)
+            api.conversations()
+        }
         activeTitle = title
-        withContext(Dispatchers.IO) { api.saveConversation(activeId, title, messages.toList()) }
-        val latest = withContext(Dispatchers.IO) { api.conversations() }
         conversations.clear()
         conversations.addAll(latest)
     }
@@ -229,7 +233,7 @@ private fun HaxApp(prefs: SharedPreferences) {
             messages.add(HaxMessage("assistant", response))
             pendingFileContext = ""
             pendingFileName = ""
-            withContext(Dispatchers.IO) { syncConversation() }
+            syncConversation()
         } catch (error: Exception) {
             messages.add(HaxMessage("assistant", "تعذر إكمال الطلب: ${error.message ?: "خطأ غير معروف"}"))
             bannerMessage = error.message ?: "فشل الطلب."
@@ -283,6 +287,8 @@ private fun HaxApp(prefs: SharedPreferences) {
                 pendingFileName = pendingFileName,
                 bannerMessage = bannerMessage,
                 onPickFile = { filePicker.launch(arrayOf("*/*")) },
+                voiceResult = voiceResult,
+                onVoiceConsumed = { voiceResult = "" },
                 onVoice = {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -400,7 +406,7 @@ private fun MainShell(
     selectedTab: HaxTab, onTabChange: (HaxTab) -> Unit, onNewChat: () -> Unit,
     onOpenChat: (HaxConversation) -> Unit, onDeleteChat: (HaxConversation) -> Unit,
     onSend: (String) -> Unit, isBusy: Boolean, uploading: Boolean, pendingFileName: String,
-    bannerMessage: String, onPickFile: () -> Unit, onVoice: () -> Unit,
+    bannerMessage: String, onPickFile: () -> Unit, onVoice: () -> Unit, voiceResult: String, onVoiceConsumed: () -> Unit,
     responseMode: String, onResponseMode: (String) -> Unit, searchEnabled: Boolean, onSearch: (Boolean) -> Unit,
     agentEnabled: Boolean, onAgent: (Boolean) -> Unit, imagePrompt: String, onImagePrompt: (String) -> Unit,
     imageBusy: Boolean, imageUrl: String, imageData: String, onGenerateImage: () -> Unit, onLogout: () -> Unit
@@ -446,7 +452,7 @@ private fun MainShell(
             when (selectedTab) {
                 HaxTab.CHAT -> ChatPage(
                     messages, activeTitle, isBusy, pendingFileName, bannerMessage, onSend, onNewChat,
-                    onPickFile, onVoice, uploading, responseMode, onResponseMode, searchEnabled, onSearch, agentEnabled, onAgent
+                    onPickFile, onVoice, voiceResult, onVoiceConsumed, uploading, responseMode, onResponseMode, searchEnabled, onSearch, agentEnabled, onAgent
                 )
                 HaxTab.HISTORY -> HistoryPage(conversations, onOpenChat, onDeleteChat, onNewChat)
                 HaxTab.FILES -> FilesPage(pendingFileName, uploading, onPickFile)
@@ -460,11 +466,12 @@ private fun MainShell(
 @Composable
 private fun ChatPage(
     messages: List<HaxMessage>, title: String, busy: Boolean, fileName: String, banner: String,
-    onSend: (String) -> Unit, onNewChat: () -> Unit, onPickFile: () -> Unit, onVoice: () -> Unit,
+    onSend: (String) -> Unit, onNewChat: () -> Unit, onPickFile: () -> Unit, onVoice: () -> Unit, voiceResult: String, onVoiceConsumed: () -> Unit,
     uploading: Boolean, responseMode: String, onResponseMode: (String) -> Unit,
     searchEnabled: Boolean, onSearch: (Boolean) -> Unit, agentEnabled: Boolean, onAgent: (Boolean) -> Unit
 ) {
     var draft by remember { mutableStateOf("") }
+    LaunchedEffect(voiceResult) { if (voiceResult.isNotBlank()) { draft = if (draft.isBlank()) voiceResult else draft + " " + voiceResult; onVoiceConsumed() } }
     var modeMenu by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
@@ -621,8 +628,8 @@ private fun ExplorePage(
     val context = LocalContext.current
     val bitmap = remember(imageData) {
         try {
-            val bytes = Base64.decode(imageData.substringAfter(",").takeIf { it.isNotBlank() }, Base64.DEFAULT)
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            val encoded = imageData.substringAfter(",")
+            if (encoded.isBlank()) null else { val bytes = Base64.decode(encoded, Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
         } catch (_: Exception) { null }
     }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
