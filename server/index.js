@@ -9,7 +9,7 @@ import { getLlmClient, normalizeMessages } from "./llm.js";
 import { extractUploadedFile } from "./files.js";
 import { analyzeImage, analyzeVideo, generateImage, synthesizeSpeech, transcribeAudio } from "./media.js";
 import { runAgent } from "./tools.js";
-import { initAccountStore, accountsEnabled, registerAccount, loginAccount, verifyAccountToken, findAccount, listUserConversations, saveUserConversation, deleteUserConversation } from "./accounts.js";
+import { initAccountStore, accountsEnabled, registerAccount, loginAccount, verifyAccountToken, findAccount, listUserConversations, saveUserConversation, deleteUserConversation, isAdminEmail, getAdminOverview } from "./accounts.js";
 
 await initAccountStore();
 
@@ -20,6 +20,7 @@ if (config.nodeEnv === "production" && !config.appAccessToken && !accountsEnable
 await mkdir(config.workspaceDir, { recursive: true });
 
 const app = express();
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "محاولات كثيرة. حاول لاحقاً." } });
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: config.maxUploadBytes, files: 1 }
@@ -61,11 +62,11 @@ function isAuthorized(req) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-app.post("/api/auth/register", async (req, res, next) => {
+app.post("/api/auth/register", authLimiter, async (req, res, next) => {
   try { res.status(201).json(await registerAccount({ email: req.body?.email, password: req.body?.password, name: req.body?.name })); }
   catch (error) { if (error.status) return res.status(error.status).json({ error: error.message }); next(error); }
 });
-app.post("/api/auth/login", async (req, res, next) => {
+app.post("/api/auth/login", authLimiter, async (req, res, next) => {
   try { res.json(await loginAccount({ email: req.body?.email, password: req.body?.password })); }
   catch (error) { if (error.status) return res.status(error.status).json({ error: error.message }); next(error); }
 });
@@ -86,6 +87,15 @@ app.get("/api/health", (_req, res) => {
 app.use("/api", (req, res, next) => {
   if (!isAuthorized(req)) return res.status(401).json({ error: "Enter the HAX.ai access token in Settings." });
   next();
+});
+
+app.get("/api/admin/overview", async (req, res, next) => {
+  try {
+    if (!req.account) return res.status(401).json({ error: "سجّل الدخول بحساب الإدارة." });
+    if (!isAdminEmail(req.account.email)) return res.status(403).json({ error: "هذا الحساب غير مخوّل لفتح لوحة الإدارة." });
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await getAdminOverview());
+  } catch (error) { next(error); }
 });
 
 app.get("/api/auth/me", async (req, res, next) => {
@@ -240,6 +250,7 @@ app.post("/api/media/image-generate", async (req, res, next) => {
 });
 
 app.use(express.static("public", { extensions: ["html"] }));
+app.get("/admin", (_req, res) => res.sendFile("admin.html", { root: "public" }));
 app.get("/", (_req, res) => res.sendFile("index.html", { root: "public" }));
 app.use((error, _req, res, _next) => {
   const status = Number(error.status || (error instanceof multer.MulterError ? 413 : 500));
