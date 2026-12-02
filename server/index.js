@@ -75,6 +75,37 @@ app.post("/api/auth/login", authLimiter, async (req, res, next) => {
   catch (error) { if (error.status) return res.status(error.status).json({ error: error.message }); next(error); }
 });
 
+const providerHealthLimiter = rateLimit({ windowMs: 60 * 1000, limit: 3, standardHeaders: "draft-7", legacyHeaders: false });
+app.get("/api/health/provider", providerHealthLimiter, async (_req, res) => {
+  if (!config.llmBaseUrl || !config.llmApiKey) {
+    return res.status(503).json({ ok: false, providerConfigured: false, model: config.llmModel });
+  }
+  try {
+    const catalog = await getLlmClient().models.list();
+    const ids = (catalog.data || []).map((entry) => String(entry.id || ""));
+    const available = ids.some((id) => id === config.llmModel || id.toLowerCase() === config.llmModel.toLowerCase());
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      ok: true,
+      providerConfigured: true,
+      providerReachable: true,
+      model: config.llmModel,
+      modelAvailable: available,
+      availableModelCount: ids.length
+    });
+  } catch (error) {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(502).json({
+      ok: false,
+      providerConfigured: true,
+      providerReachable: false,
+      model: config.llmModel,
+      error: error.status === 401 || error.status === 403 ? "Ollama rejected the API key." : "Could not query the Ollama model catalogue.",
+      providerStatus: Number(error.status) || null
+    });
+  }
+});
+
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
