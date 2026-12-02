@@ -70,6 +70,10 @@ The Android app has quick, balanced and extended response presets. These adjust 
 
 For development with automatic restart, use `npm run dev`.
 
+## Admin dashboard
+
+The private admin page is served at `/admin`. Register a normal HAX account from the Android app, then add its exact email address to the server's comma-separated `ADMIN_EMAILS` variable. The admin API checks the signed account token and this server-side allowlist; the browser never receives an admin secret. The page lists registered users, account creation dates, conversation counts and last activity. It never returns password hashes.
+
 ## Android app
 
 The native Android client is under `android/`. It includes account sign-up/sign-in, cloud conversation history, a chat screen, quick/balanced/extended response-length presets, document/media upload, web search, a coding-agent mode, image-generation UI, and account/server settings. Features that need optional services remain unavailable until their server providers are configured.
